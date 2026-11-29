@@ -840,6 +840,24 @@ test('the base agent block has no look rules and the separate look section requi
   assert.match(look, /Never invent a colour, font or size\.\s+A look change needs the owner's yes/);
 });
 
+test('the Study Timer example carries the agent block exactly as the rules fill it from its stamps', () => {
+  // Its Plan and PRD are Approved; its TRD and Security are Drafts and it has no DESIGN.md,
+  // so every coding and protection slot names its source as not set, and the look section is removed.
+  const rules = skillText('references/plan.md').split('\n## The agent instructions\n')[1].split('\n## The document\n')[0];
+  const template = rules.split('<!-- project-docs:start -->')[1].split('<!-- project-docs:end -->')[0];
+  const trd = 'not set in docs/trd.md yet', security = 'not set in docs/security.md yet';
+  const expected = template.replace('<optional look section>\n\n', '')
+    .replace(/<(?:language|naming rules|file size rule|test rules|where the code is kept)>/g, trd)
+    .replace(' <where secrets live>', ': ' + security).replace('<approved work rules>', security)
+    .replace('<first contact and any approved contact instructions>', security);
+  const example = read('study-timer/AGENTS.md');
+  assert.strictEqual(example.split('<!-- project-docs:start -->')[1].split('<!-- project-docs:end -->')[0], expected);
+  assert.strictEqual(read('study-timer/CLAUDE.md'), '@AGENTS.md\n');
+  assert.match(read('study-timer/docs/plan.md'), /^> v1 · Approved/m);
+  assert.match(read('study-timer/docs/trd.md'), /^> v\d+ · Draft/m);
+  assert.match(read('study-timer/docs/security.md'), /^> v\d+ · Draft/m);
+});
+
 test('the meeting reference gives a lossless upgrade from 0.13.0 and honors the old Stop', () => {
   const reference = fs.readFileSync(path.join(SKILL, 'references', 'meeting-form.md'), 'utf8').replace(/\r\n/g, '\n');
   const upgrade = reference.split('\n## Upgrading a 0.13.0 form\n')[1]?.split('\n## ')[0].replace(/\s+/g, ' ');

@@ -1,6 +1,14 @@
 # How project-docs was tested
 
-**Version 0.19.0** · 430 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+**Version 0.19.1** · 432 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+
+## 0.19.1 — the agent rules in an example
+
+A new test rebuilds the Study Timer agent block from the reference template and the example's stamps and
+compares it with `examples/study-timer/AGENTS.md` character for character, and checks that `CLAUDE.md` holds
+only `@AGENTS.md`. Another draws the Agent rules sheet from that block: five flow steps, three unset command
+cards and each source document's stamp, and no sheet for a project without the block. Chromium printed the
+sheet on one A4 landscape page.
 
 ## 0.19.0 — Drawing Sheets and expanded agent rules
 

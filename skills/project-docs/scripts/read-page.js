@@ -7,35 +7,38 @@ const { esc, inline, table, readDoc, renderBlocks } = require('./reader-markdown
 const { renderPrint } = require('./reader-print.js');
 const { renderTrd } = require('./reader-trd.js');
 const { decisionTrigger, headingLabel } = require('./reader-language.js');
+const { agentBlock } = require('./reader-agents.js');
 const { designFontCss } = require('./reader-design.js');
 const { renderDocument } = require('./reader-sections.js');
 
 const files = [
   ['prd','docs/prd.md'], ['trd','docs/trd.md'], ['design','DESIGN.md'], ['data','docs/data.md'],
-  ['security','docs/security.md'], ['handover','docs/handover.md'], ['plan','docs/plan.md'],
+  ['security','docs/security.md'], ['handover','docs/handover.md'], ['plan','docs/plan.md'], ['agents','AGENTS.md'],
 ];
 // The reader is for the developer. Client documents (PRD, Handover, Plan) keep their own
 // approved look; the PRD is still read for the people the TRD diagram draws.
-const developer = new Set(['trd', 'design', 'data', 'security']);
+const developer = new Set(['trd', 'design', 'data', 'security', 'agents']);
 const en = {
-  names: ['Product requirements', 'Technical requirements', 'Design', 'Data', 'Security', 'Handover', 'Plan'],
-  links: ['PRD', 'TRD', 'Design', 'Data', 'Security', 'Handover', 'Plan'],
+  names: ['Product requirements', 'Technical requirements', 'Design', 'Data', 'Security', 'Handover', 'Plan', 'Agent rules'],
+  links: ['PRD', 'TRD', 'Design', 'Data', 'Security', 'Handover', 'Plan', 'Agents'],
   leads: ['What the project will do, who it serves and how to check it.', 'What it is built with, where it runs, what it costs and the rules it must follow.',
     'The colours, type and ready values in this design.', 'What each sheet holds and how the records connect.',
     'Who can get in, how information is protected and what to do if something goes wrong.',
-    'Who receives the project and how they can run and maintain it.', 'The build steps, the checks for each step and what is waiting.'],
+    'Who receives the project and how they can run and maintain it.', 'The build steps, the checks for each step and what is waiting.',
+    'The rules every AI follows before it builds this project.'],
   document: 'Document', file: 'File', version: 'Version', project: 'Project', open: 'Open items',
   decisions: 'Still to decide', none: 'No open items', docs: 'Documents',
   titleBlock: 'Title block', missing: 'Unspecified', tbd: 'TBD',
   footer: f => 'Drawn from ' + f + '. The text file stays the source.',
 };
 const ar = {
-  names: ['Product requirements', 'Technical requirements', 'Design', 'Data', 'Security', 'Handover', 'Plan'],
-  links: ['PRD', 'TRD', 'Design', 'Data', 'Security', 'Handover', 'Plan'],
+  names: ['Product requirements', 'Technical requirements', 'Design', 'Data', 'Security', 'Handover', 'Plan', 'Agent rules'],
+  links: ['PRD', 'TRD', 'Design', 'Data', 'Security', 'Handover', 'Plan', 'Agents'],
   leads: ['ما الذي يقدمه المشروع ولمن، وكيف نتحقق منه.', 'بماذا يُبنى المشروع وأين يعمل، وتكلفته والقواعد التي يتبعها.',
     'الألوان والخطوط والقيم الجاهزة للتصميم.', 'ما الذي يحفظه كل جدول وكيف ترتبط السجلات.',
     'من يستطيع الدخول، وكيف نحمي المعلومات ونتصرف عند وقوع مشكلة.',
-    'من يستلم المشروع وكيف يشغّله ويتولى صيانته.', 'خطوات التنفيذ وفحص كل خطوة وما ينتظر قرارًا.'],
+    'من يستلم المشروع وكيف يشغّله ويتولى صيانته.', 'خطوات التنفيذ وفحص كل خطوة وما ينتظر قرارًا.',
+    'The rules every AI follows before it builds this project.'],
   document: 'Document', file: 'File', version: 'Version', project: 'Project', open: 'Open items',
   decisions: 'Still to decide', none: 'No open items', docs: 'Documents',
   titleBlock: 'Title block', missing: 'Unspecified', tbd: 'TBD',
@@ -49,8 +52,9 @@ function readProject(dir) {
   const docs = [];
   for (const [id,file] of files) {
     try {
-      const source = fs.readFileSync(path.join(dir, file), 'utf8');
-      docs.push(readDoc(source, id, file));
+      const raw = fs.readFileSync(path.join(dir, file), 'utf8');
+      const source = id === 'agents' ? agentBlock(raw) : raw;
+      if (source) docs.push(readDoc(source, id, file));
     } catch (e) {
       if (e.code !== 'ENOENT') throw new Error(file + ': ' + e.message);
     }
@@ -78,6 +82,7 @@ function sheet(doc, project, docs, hasPlanPage) {
   const L = rtl ? ar : en;
   const index = files.findIndex(([key]) => key === id);
   const name = L.names[index];
+  const agents = id === 'agents';
   const box = (title,html) => '<section class="box">' + (title ? '<h2>' + inline(headingLabel(title)) + '</h2>' : '') + html + '</section>';
   const ctx = {ar:rtl, docs, openItems, hasPlanPage, box, esc, inline, renderBlocks, table};
   const {body,extras} = id === 'trd' ? renderTrd(doc, ctx) : renderDocument(doc, ctx);
@@ -98,10 +103,11 @@ function sheet(doc, project, docs, hasPlanPage) {
     '</p>' + (doc.version ? '<p class="phone-version">' + inline(doc.version) + '</p>' : '') + '<details class="phone-nav"><summary>' + L.docs + '</summary>' + nav + '</details></header>' + body + '</div>' +
     '<aside class="title-block" aria-label="' + L.titleBlock + '"><div class="rail"><header><small>' + L.document +
     '</small><strong>' + name + '</strong></header><dl class="kv">' + kv(L.file, '<bdi>' + doc.file + '</bdi>') +
-    kv(L.version,inline(doc.version || L.missing)) + kv(L.project,inline(project || L.missing)) +
-    kv(L.open,'<bdi><span class="open-count">' + openItems.length + '</span> ' + L.tbd + '</bdi>') +
-    '</dl>' + extras + '<section class="decision-list"><h2>' + L.decisions + '</h2>' +
-    (pending ? '<ul>' + pending + '</ul>' : '<p>' + L.none + '</p>') + '</section>' +
+    // The agent rules have no version stamp and no decisions of their own.
+    (agents ? '' : kv(L.version,inline(doc.version || L.missing))) + kv(L.project,inline(project || L.missing)) +
+    (agents ? '' : kv(L.open,'<bdi><span class="open-count">' + openItems.length + '</span> ' + L.tbd + '</bdi>')) +
+    '</dl>' + extras + (agents ? '' : '<section class="decision-list"><h2>' + L.decisions + '</h2>' +
+    (pending ? '<ul>' + pending + '</ul>' : '<p>' + L.none + '</p>') + '</section>') +
     '<section class="sheet-links"><h2>' + L.docs + '</h2>' + nav + '</section>' +
     '<footer>' + L.footer('<bdi>' + doc.file + '</bdi>') + '</footer></div></aside>' + renderPrint(doc,ctx,{name,project,lead:L.leads[index],body,extras}) + '</article>';
 }
@@ -112,6 +118,7 @@ function render({docs, hasPlanPage}) {
   const rtl = sheets[0].ar;
   const L = rtl ? ar : en;
   const project = docs.map(d => /^.+?[:：]\s*(.+)$/.exec(d.title)?.[1]).find(Boolean);
+  for (const d of sheets) if (d.id === 'agents' && project) d.title = 'AGENTS.md: ' + project;
   return header(rtl ? 'ar' : 'en') + '<title>' + esc(project ? project + ' · ' + L.docs : L.docs) +
     '</title><style>\n' + styles(docs.some(d => d.ar)) + '\n' + designFontCss(docs.find(d => d.id === 'design')) + '\n</style></head><body><main>\n' +
     sheets.map(d => sheet(d,project,docs,hasPlanPage)).join('\n') + '\n' + ending;

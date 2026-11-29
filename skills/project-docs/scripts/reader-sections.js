@@ -4,6 +4,7 @@ const { providerTermsQuestion } = require('./reader-language');
 const { renderData } = require('./reader-data');
 const { renderDesign } = require('./reader-design');
 const { securityFigure } = require('./reader-security-figure');
+const { renderAgents } = require('./reader-agents');
 const { itemText, sectionNamed, groupHeadings, facts, grid, labelLines, ruleGrid } = require('./reader-fields');
 
 function requirements(blocks, ctx) {
@@ -170,6 +171,7 @@ function renderDocument(doc, ctx) {
     case 'data': return renderData(doc, ctx);
     case 'design': return renderDesign(doc, ctx);
     case 'security': return renderSecurity(doc, ctx);
+    case 'agents': return renderAgents(doc, ctx);
     case 'prd': return renderPrd(doc, ctx);
     case 'plan': return renderPlan(doc, ctx);
     case 'handover': {

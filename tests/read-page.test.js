@@ -34,10 +34,10 @@ for (const name of ['cedar-clinic','cedar-clinic-ar','notes-digest','study-timer
     const html = render(readProject(dir));
     assert.ok(load(page(dir)) === html, 'regenerate ' + name + '/docs/read.html');
     assert.doesNotMatch(html, /<script\b|https?:\/\/|\/Users\/|file:\/\/|[A-Z]:\\Users\\/i);
-    assert.equal(html.match(/class="sheet"/g).length, name.startsWith('cedar') ? 4 : 2);
+    assert.equal(html.match(/class="sheet"/g).length, name.startsWith('cedar') ? 4 : name === 'study-timer' ? 3 : 2);
   });
   test(name + ' keeps every source word on its own sheet, with links and a decision count', () => {
-    const docs = readProject(dir).docs.filter(d => ['trd','design','data','security'].includes(d.id));
+    const docs = readProject(dir).docs.filter(d => ['trd','design','data','security','agents'].includes(d.id));
     const sheets = load(page(dir)).match(/<article class="sheet"[^]*?<\/article>/g);
     docs.forEach((doc, i) => {
       const sheet = sheets[i];
@@ -52,7 +52,7 @@ for (const name of ['cedar-clinic','cedar-clinic-ar','notes-digest','study-timer
       // The Notes Digest cost field still says TBD even though its note names a price.
       const count = name.startsWith('cedar') ? ({trd:3, security:3, handover:1}[doc.id] || 0)
         : Number(name === 'notes-digest' && doc.id === 'trd');
-      assert.ok(sheet.includes('<span class="open-count">' + count + '</span>'));
+      if (doc.id !== 'agents') assert.ok(sheet.includes('<span class="open-count">' + count + '</span>'));
       for (const d of docs.filter(d => d !== doc)) assert.ok(sheet.includes('href="#' + d.id + '"'));
     });
   });
@@ -178,4 +178,18 @@ test('a draft design keeps its source status on screen and paper', () => {
     assert.match(sheet, /The colours, type and ready values in this design\./);
     assert.doesNotMatch(sheet, /the approved look/);
   }
+});
+
+test('the agent rules sheet draws the marked AGENTS.md block, with unset lines and their sources', () => {
+  const html = load(page(path.join(skill, 'examples/study-timer')));
+  const sheet = html.match(/<article class="sheet"[^>]* id="agents"[^]*?<\/article>/)[0].split('<div class="print-sheet"')[0];
+  assert.match(sheet, /<h1[^>]*>AGENTS\.md: Study Timer<\/h1>/);
+  assert.equal((sheet.match(/<ol class="agent-flow">([^]*?)<\/ol>/)[1].match(/<li value=/g) || []).length, 5);
+  assert.equal((sheet.match(/class="agent-cmd unset"/g) || []).length, 3);
+  assert.match(sheet, /<code>docs\/plan\.md<\/code><span class="agent-badge ok">Approved<\/span>/);
+  assert.match(sheet, /<code>docs\/trd\.md<\/code><span class="agent-badge draft">Draft<\/span>/);
+  assert.match(sheet, /<code>DESIGN\.md<\/code><span class="agent-badge none">none<\/span>/);
+  assert.doesNotMatch(sheet, /decision-list|open-count/);
+  // Only the marked block is drawn; a project without one has no agent sheet.
+  assert.doesNotMatch(load(page(path.join(skill, 'examples/cedar-clinic'))), / id="agents"/);
 });

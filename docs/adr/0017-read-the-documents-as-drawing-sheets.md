@@ -14,7 +14,8 @@ On 2026-11-28 the owner approved the white Drawing Sheet look for everyone using
 ## Decision
 
 Generate one offline `docs/read.html` from the developer's documents present (TRD, Design, Data, Security);
-the client's documents (PRD, Handover, Plan) keep their own look. Give each document its
+the client's documents (PRD, Handover, Plan) keep their own look. When `AGENTS.md` holds the marked
+project-docs block, it gets an Agent rules sheet too. Give each document its
 own sheet with a title block, facts from the source and links to the other sheets. The Markdown
 remains the source. Draw a diagram when the document identifies its parts and connections. Keep the
 written details available, including when a diagram cannot be drawn.

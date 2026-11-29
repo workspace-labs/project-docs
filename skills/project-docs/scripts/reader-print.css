@@ -84,3 +84,13 @@
   .print-sheet .print-related .print-more{display:inline;margin-inline-start:1em}
   .print-sheet footer p+p{margin-top:1mm}
 }
+/* The agent rules are short: print the drawn sheet itself, scaled onto one A4 page. */
+@media print{
+  main>#agents.sheet{display:grid!important;grid-template-columns:1fr 300px;border:1.5pt solid #14233d;zoom:.7;height:268mm;overflow:hidden;break-inside:avoid}
+  main>#agents.sheet>.draw{display:grid}
+  main>#agents.sheet>.title-block{display:block}
+  main>#agents.sheet>.print-sheet{display:none}
+  #agents .agent-flow{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  #agents .agent-flow>li:not(:last-child)::after{display:block!important}
+  #agents .agent-pair{grid-template-columns:1fr 1fr!important}
+}

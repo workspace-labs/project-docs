@@ -2,6 +2,19 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.19.1] - 2026-11-29
+
+- The agent rules get their own Drawing Sheet. When `AGENTS.md` holds the marked project-docs block,
+  `docs/read.html` adds an Agent rules sheet: the five "Before you start" rules as a numbered flow, the
+  commands as cards, the coding and protection rules side by side, and "When unsure" as a closing box. A line
+  that is not set yet shows in orange, and the side panel lists each source document with its Approved or
+  Draft stamp, so it is clear what to approve next. It prints on one A4 page. Only the marked block is drawn;
+  the rest of `AGENTS.md` stays the project's own.
+- The Study Timer example now carries a filled `AGENTS.md` block and a `CLAUDE.md` holding only
+  `@AGENTS.md`, exactly as the Plan's agent rules write them. Its Plan is Approved but its TRD and Security
+  are still Drafts, so the coding, command and protection lines say "not set yet" instead of guessing.
+- Why: a reader can see what the agent rules produce, including how they refuse to fill a line from a Draft.
+
 ## [0.19.0] - 2026-11-29
 
 - The developer's documents (TRD, Design, Data and Security) can be read together at `docs/read.html`.
