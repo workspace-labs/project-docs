@@ -3,7 +3,6 @@
 const { blocks } = require('./markdown-blocks.js');
 const { trdSections } = require('./reader-trd-model');
 const { isChange } = require('./reader-change');
-const { readPlan } = require('./plan-page');
 const { language, decisionTrigger } = require('./reader-language');
 
 const {esc, inline, inlineText} = require('./reader-inline.js');
@@ -169,21 +168,10 @@ function decisions(nodes, L, technology) {
   return found;
 }
 
-// Give the existing plan reader just the current fields. It validates the
-// status and step sequence once for both screen and print.
-function currentSteps(blocks) {
-  function current(nodes) {
-    return nodes.filter(n => !(n.t === 'item' && isChange(n.kids[0]?.lines?.[0] || '')))
-      .map(n => n.kids ? {...n, kids:current(n.kids)} : n);
-  }
-  try { return readPlan(current(blocks)).steps; } catch { return []; }
-}
-
 function readDoc(source, id, file) {
   const lines = source.split(/\r?\n/);
   const raw = blocks(source).kids;
   const nodes = content(raw, lines, lines.length);
-  const steps = id === 'plan' ? currentSteps(nodes) : null;
   const h = nodes.findIndex(b => b.t === 'heading' && b.level <= 2);
   const title = nodes[h]?.level === 1 ? nodes[h].text : '';
   const stamp = nodes[h + 1]?.t === 'quote' ? nodes[h + 1]?.kids[0]?.lines?.[0] || '' : '';
@@ -207,7 +195,6 @@ function readDoc(source, id, file) {
     }
   }
   const doc = {id, file, title, version, source, sections, ar};
-  if (steps) doc.steps = steps;
   if (id === 'trd') doc.trd = trdSections(doc);
   doc.openItems = decisions(nodes, L, doc.trd?.sections.states);
   return doc;

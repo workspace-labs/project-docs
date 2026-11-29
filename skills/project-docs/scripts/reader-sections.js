@@ -5,35 +5,7 @@ const { renderData } = require('./reader-data');
 const { renderDesign } = require('./reader-design');
 const { securityFigure } = require('./reader-security-figure');
 const { renderAgents } = require('./reader-agents');
-const { itemText, sectionNamed, groupHeadings, facts, grid, labelLines, ruleGrid } = require('./reader-fields');
-
-function requirements(blocks, ctx) {
-  const rows = [];
-  for (const block of blocks) {
-    const match = /^(?:\*\*)?(M\d+\.)(?:\*\*)?\s+(.+)$/.exec(itemText(block));
-    if (!match) return ctx.renderBlocks(blocks);
-    const checks = block.kids.slice(1);
-    if (!checks.some(b => /^(?:Check|الفحص):/.test(itemText(b)))) return ctx.renderBlocks(blocks);
-    rows.push([ctx.esc(match[1]), ctx.esc(match[2]), ctx.renderBlocks(checks, ctx.esc)]);
-  }
-  return rows.length ? grid(ctx.ar ? ['رقم البند', 'المطلب', 'الفحص'] : ['M number', 'What', 'Check'], rows, ctx, 'must-table') : '';
-}
-
-function renderPrd(doc, ctx) {
-  const must = sectionNamed(doc, 'What it must do', 'ما يجب أن يفعله');
-  const risks = sectionNamed(doc, 'Assumptions and risks', 'الافتراضات والمخاطر');
-  const body = doc.sections.map(s => {
-    let content;
-    if (s === must) content = requirements(s.blocks, ctx);
-    else if (s === risks) content = s.blocks.map(b => {
-      const risk = /^(?:\*\*)?(Risk:|خطر:)(?:\*\*)?\s*(.*)$/.exec(itemText(b));
-      return risk ? '<p class="reader-risk"><b>' + ctx.inline(risk[1]) + '</b> ' + ctx.inline(risk[2]) + '</p>' + ctx.renderBlocks(b.kids.slice(1)) : ctx.renderBlocks([b]);
-    }).join('');
-    else content = ctx.renderBlocks(s.blocks);
-    return ctx.box(s.title, content);
-  });
-  return { body: body.join(''), extras: '' };
-}
+const { itemText, sectionNamed, facts, grid, labelLines, ruleGrid } = require('./reader-fields');
 
 function personalData(blocks, ctx) {
   const fallback = () => ({ html: ctx.renderBlocks(blocks) });
@@ -146,41 +118,12 @@ function renderSecurity(doc, ctx) {
   return { body, extras: (counts.length ? facts(counts, ctx) : '') + rail };
 }
 
-function renderPlan(doc, ctx) {
-  const { ar, box, renderBlocks, esc } = ctx;
-  const section = sectionNamed(doc, 'Steps', 'الخطوات');
-  const steps = doc.steps;
-  const link = ctx.hasPlanPage ? '<section><a href="plan.html">' + (ar ? 'افتح لوحة الخطة' : 'Open the plan board') + '</a></section>' : '';
-  const states = ar ? { done: 'تمّت', check: 'بانتظار فحصك', todo: 'لم تبدأ', blocked: 'بانتظار حسم قرار' }
-    : { done: 'Done', check: 'Waiting for your check', todo: 'Not started', blocked: 'Waiting for a TBD' };
-  let extras = '';
-  if (steps.length) extras = facts(Object.entries(states).map(([key, label]) => [label, steps.filter(s => s.state === key).length]), ctx);
-  const body = doc.sections.map(s => {
-    if (s !== section || !steps.length) return box(s.title, renderBlocks(s.blocks));
-    const rows = steps.map(step => [esc((ar ? 'الخطوة ' : 'Step ') + step.n), esc(step.title),
-      '<span class="step-state state-' + step.state + '">' + states[step.state] + '</span>']);
-    const { before, groups } = groupHeadings(s.blocks);
-    return box(s.title, grid(ar ? ['الخطوة', 'ما يُنفّذ', 'الحالة'] : ['Step', 'What', 'Status'], rows, ctx, 'steps-table') + renderBlocks(before))
-      + groups.map(g => box(g.title, renderBlocks(g.blocks))).join('');
-  }).join('');
-  return { body, extras: extras + link };
-}
-
 function renderDocument(doc, ctx) {
   switch (doc.id) {
     case 'data': return renderData(doc, ctx);
     case 'design': return renderDesign(doc, ctx);
     case 'security': return renderSecurity(doc, ctx);
     case 'agents': return renderAgents(doc, ctx);
-    case 'prd': return renderPrd(doc, ctx);
-    case 'plan': return renderPlan(doc, ctx);
-    case 'handover': {
-      const receiver = sectionNamed(doc, 'Who receives it', 'من يستلمه');
-      return {
-        body: doc.sections.map(s => ctx.box(s.title, labelLines(s.blocks, ctx))).join(''),
-        extras: receiver ? ctx.box(receiver.title, ctx.renderBlocks(receiver.blocks)) : '',
-      };
-    }
     default: throw new Error('Unknown reader document: ' + doc.id);
   }
 }

@@ -2,6 +2,14 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.19.2] - 2026-11-29
+
+- Removed the reader code that drew the PRD, Handover and Plan sheets. Since 0.19.0 the reader shows only
+  the developer's documents, so that code no longer ran. The PRD is still read for the people the TRD
+  diagram draws, and the Plan's stamp still shows on the Agent rules sheet. The plan board
+  (`scripts/plan-page.js`) is unchanged. Seven tests that covered only the removed sheets went with it.
+- Why: code that never runs is code someone must still read and keep working.
+
 ## [0.19.1] - 2026-11-29
 
 - The agent rules get their own Drawing Sheet. When `AGENTS.md` holds the marked project-docs block,

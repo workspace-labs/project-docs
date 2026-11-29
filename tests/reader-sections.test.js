@@ -42,23 +42,6 @@ for (const ar of [false, true]) {
     assert.match(extras, /<dd>10<\/dd>.*<dd>1<\/dd>.*<dd>2<\/dd>/);
     assert.ok(table.includes(ar ? 'تُحفظ نسخة مشفّرة فقط.</td><td></td>' : 'only a scrambled copy is saved.</td><td></td>'));
   });
-  test(example + ' plan agrees with the plan board, and the board link requires a file', () => {
-    const source = fixture('plan', example);
-    const { body, extras } = view('plan', source, { hasPlanPage: true });
-    assert.equal(body.match(/class="step-state state-/g).length, 18);
-    assert.match(extras, /<dd>2<\/dd>.*<dd>1<\/dd>.*<dd>1<\/dd>.*<dd>14<\/dd>/);
-    assert.match(extras, /href="plan.html"/);
-    assert.doesNotMatch(view('plan', source).extras, /href=/);
-  });
-  test(example + ' requirements include checks, risk marks and the handover recipient', () => {
-    const { body } = view('prd', fixture('prd', example));
-    assert.match(body, /must-table/);
-    assert.match(body, /<td>M1\.<\/td>/);
-    assert.ok(body.includes(ar ? 'الفحص: احجز' : 'Check: book'));
-    assert.match(body, /reader-risk/);
-    const handover = view('handover', fixture('handover', example));
-    assert.ok(handover.extras.includes(ar ? 'يستلمه مدير العيادة' : 'The clinic manager receives it'));
-  });
   test(example + ' design sheet uses the named colours, font families and ready values', () => {
     const { body } = view('design', fixture('design', example));
     assert.equal(body.match(/class="colour-chip"/g).length, 16);
@@ -84,12 +67,7 @@ test('the schema diagram can use explicit prose when the project has no ready SQ
   assert.match(body, /loans.book_id → books.id/);
   assert.doesNotMatch(view('data', source.replace('one Book.', 'one unknown Book.')).body, /sheets-diagram/);
 });
-test('an unknown plan status or altered incident order falls back to the words that were written', () => {
-  const source = fixture('plan', 'study-timer').replace('**Status:** not started', '**Status:** in the queue');
-  const plan = view('plan', source);
-  assert.ok(plan.body.includes('in the queue'));
-  assert.doesNotMatch(plan.body, /steps-table/);
-  assert.doesNotMatch(plan.extras, /<dd>/);
+test('an altered incident order falls back to the words that were written', () => {
   const incident = fixture('security').replace('**Tell first:**', '**Later:**');
   const security = view('security', incident);
   assert.doesNotMatch(security.body, /incident-steps/);

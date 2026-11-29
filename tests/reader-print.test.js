@@ -12,7 +12,8 @@ const { renderDocument } = require('../skills/project-docs/scripts/reader-sectio
 function printDocs(example, edit = doc => doc.source) {
   const project = readProject(path.join(__dirname, '../skills/project-docs/examples', example));
   const docs = project.docs.map(doc => readDoc(edit(doc), doc.id, doc.file));
-  return Object.fromEntries(docs.map(doc => {
+  const developer = ['trd', 'design', 'data', 'security', 'agents'];
+  return Object.fromEntries(docs.filter(doc => developer.includes(doc.id)).map(doc => {
     const ctx = { docs, ar: doc.ar, esc, inline, table, renderBlocks, box: (title, html) => '<section>' + html + '</section>', openItems: doc.openItems };
     const screen = doc.id === 'trd' ? renderTrd(doc, ctx) : renderDocument(doc, ctx);
     const paper = renderPrint(doc, ctx, { ...screen, name: doc.id, project: doc.title, lead: '' });
@@ -22,7 +23,7 @@ function printDocs(example, edit = doc => doc.source) {
 
 test('each English print overview includes its document facts, source and full reader reference', () => {
   const print = printDocs('cedar-clinic');
-  assert.equal(Object.keys(print).length, 7);
+  assert.equal(Object.keys(print).length, 4);
   for (const [id, html] of Object.entries(print)) {
     assert.ok(html.includes('docs/read.html#' + id));
     assert.ok(html.includes(id === 'design' ? 'DESIGN.md' : 'docs/' + id + '.md'));
@@ -31,10 +32,7 @@ test('each English print overview includes its document facts, source and full r
   assert.match(print.trd, /<svg.*?role="img"/s);
   assert.match(print.trd, /id="print-trd-arrow-ink"/);
   assert.doesNotMatch(print.trd, /id="trd-arrow-ink"/);
-  assert.match(print.plan, /Step status/);
   assert.match(print.design, /colour-chip/);
-  assert.match(print.prd, /M5/);
-  assert.match(print.handover, /clinic manager/);
   assert.match(print.data, /<svg class="sheets-diagram"[^>]*visits.patient_id references patients.id/);
   assert.match(print.design, /class="font-specimen" style="font-family:&quot;Plus Jakarta Sans&quot;/);
   assert.match(print.data, /audit_events/);
@@ -96,7 +94,7 @@ test('a privacy table retains entire fields, marks, access and retention cells o
 test('generic nested Markdown tables use the same whole-row paper budget', () => {
   const table = ['| A | B |','|---|---|','| Yes | Left \\| right |','| Too long | ' + 'W'.repeat(800) + ' |'];
   for (const prefix of ['', '> ']) {
-    const html = onePaper('handover','# Handover: Example\n## Instructions\n' + table.map(line => prefix + line).join('\n'));
+    const html = onePaper('security','# Security: Example\n## Instructions\n' + table.map(line => prefix + line).join('\n'));
     assert.match(html, /<td>Yes<\/td><td>Left \| right<\/td>/);
     assert.match(html, /1 more in the source/);
     assert.doesNotMatch(html, /\|---|Too long|W{4}/);
@@ -133,46 +131,4 @@ test('specialized overviews keep nested source tables out of prose and drawing l
   assert.doesNotMatch(incident,/---\||\|---|Choice \| Value/);
 });
 
-function stepsTable(paper) {
-  return paper.match(/<section class="print-card"><h3>(?:Steps|الخطوات)<\/h3>([\s\S]*?)<\/section>/u)[1];
-}
 
-test('F06 Study Timer prints all three plain statuses and omits six fields', () => {
-  const printed = stepsTable(printDocs('study-timer').plan);
-  assert.equal((printed.match(/<td>Not started<\/td>/g) || []).length, 3);
-  assert.match(printed, /<\/table><small class="print-more" dir="ltr">6 more in the source<\/small>$/);
-});
-
-test('F06 a complete one-step overview has no table omission count', () => {
-  const plan = '# Plan: Intake desk\n## Steps\n### Step 1: Save a booking\n'
-    + '- **Covers:** M1\n  - Changed 2026-11-28: M2 → M1, because scope was confirmed.\n'
-    + '- **How we know it works:** Reopen the saved booking.\n'
-    + '  - Changed 2026-11-28: read → reopen, because the owner checks it.\n'
-    + '- **Status:** not started';
-  const printed = stepsTable(onePaper('plan', plan));
-  assert.match(printed, /\*\*Covers:\*\* M1/);
-  assert.match(printed, /Reopen the saved booking/);
-  assert.equal((printed.match(/class="note-text"/g) || []).length, 2);
-  assert.match(printed, /<td>Not started<\/td><\/tr><\/tbody><\/table>$/);
-});
-
-test('F06 counts omitted status details and credits a status printed with its history only once', () => {
-  for (const [header, check, status, values, note, missing] of [
-    ['# Plan: Desk\n## Steps\n### Step 1: Save', 'How we know it works', 'Status',
-      ['not started', '✅ checked 2026-11-28', '◐ waiting for your check (ran: test, 2026-11-28)', '⛔ waits for TBD: backup'],
-      'Changed today: the owner checked it.', 'more in the source'],
-    ['# خطة التنفيذ: الحجز\n## الخطوات\n### الخطوة 1: احفظ', 'كيف نعرف أنها تعمل', 'الحالة',
-      ['لم تبدأ', '✅ فُحصت 2026-11-28', '◐ بانتظار فحصك (نُفّذ: اختبار، 2026-11-28)', '⛔ تنتظر ما لم يُحسم: الحفظ'],
-      'تغيّر في الاجتماع اليوم.', 'more in the source'], // labels are English on both pages
-  ]) {
-    for (const [i, value] of values.entries()) {
-      const plan = header + '\n- **' + check + ':** OK\n- **' + status + ':** ' + value;
-      const tail = source => stepsTable(onePaper('plan', source)).split('</table>')[1];
-      // The check field is omitted. A state-only label also leaves out a date, test or waiting condition.
-      assert.equal(tail(plan), '<small class="print-more" dir="ltr">' + (i === 0 ? 1 : 2) + ' ' + missing + '</small>');
-      const withHistory = plan + '\n  - ' + note;
-      assert.ok(stepsTable(onePaper('plan', withHistory)).includes(value));
-      assert.equal(tail(withHistory), '<small class="print-more" dir="ltr">1 ' + missing + '</small>');
-    }
-  }
-});

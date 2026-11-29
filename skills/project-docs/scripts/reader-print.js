@@ -2,7 +2,7 @@
 
 const { itemText, groupHeadings } = require('./reader-fields');
 const { headings } = require('./reader-trd-model');
-const { isChange, hasHistory } = require('./reader-change');
+const { isChange } = require('./reader-change');
 const { designCell } = require('./reader-design');
 const { costSummary } = require('./reader-trd-cost');
 const { figure } = require('./reader-trd-figure');
@@ -213,45 +213,6 @@ function renderPrint(doc, ctx, { name, project, lead, body, extras }) {
       rail += panel(cost.title, (showTotal ? '<p>' + text(total) + '</p>' : '') + details.html + omitted(missing));
     }
     rail += card(find(...headings.code), 3, 27, 4);
-  } else if (doc.id === 'plan') {
-    const section = find('Steps','الخطوات');
-    const steps = doc.steps || [];
-    if (section && steps.length && !hasTable(section.blocks)) {
-      used.add(section);
-      const states = ar ? { done:'تمّت', check:'بانتظار فحصك', todo:'لم تبدأ', blocked:'بانتظار حسم قرار' }
-        : { done:'Done', check:'Waiting for your check', todo:'Not started', blocked:'Waiting for a TBD' };
-      const { groups } = groupHeadings(section.blocks);
-      const counts = new Map();
-      const statusLabel = ar ? '**الحالة:**' : '**Status:**'; // matches the source field, in its own language
-      const rows = steps.map((s, index) => {
-        const fields = groups[index].blocks;
-        const details = historyDetails(fields);
-        const row = [text(s.n), esc(s.title) + details.html, esc(states[s.state])];
-        // The state column covers a plain status. A date or condition remains
-        // in the source; a status printed beside its notes is already counted.
-        const statusInColumnOnly = !s.when && fields.some(field => itemText(field).startsWith(statusLabel) && !hasHistory(field));
-        counts.set(row, 1 + details.count + Number(statusInColumnOnly));
-        return row;
-      });
-      main = tabulate(section.title, [tr('Step','الخطوة'),tr('What','المهمة'),tr('Status','الحالة')],
-        rows, 16, 29, [10,62,28], kept => sourceCountOf(section.blocks) - kept.reduce((sum, row) => sum + counts.get(row), 0));
-      rail += panel(tr('Step status','حالات الخطوات'), '<dl>' + Object.entries(states).map(([state, label]) =>
-        '<div><dt>' + label + '</dt><dd>' + steps.filter(s => s.state === state).length + '</dd></div>').join('') + '</dl>');
-    }
-  } else if (doc.id === 'prd') {
-    const must = find('What it must do', 'ما يجب أن يفعله');
-    const rows = (must?.blocks || []).map(b => {
-      const m = /^\*{0,2}(M\d+\.)\*{0,2}\s+(.+)$/u.exec(itemText(b));
-      if (!m) return null;
-      return [esc(m[1]), esc(m[2]), ctx.renderBlocks(b.kids.slice(1), esc, note)];
-    });
-    if (must && hasTable(must.blocks)) main += card(must, 4, 85, 8);
-    else if (must && rows.length && rows.every(Boolean)) {
-      used.add(must);
-      main += tabulate(must.title, [tr('M number','رقم البند'),tr('What','المطلب'),tr('Check','الفحص')], rows, 6, 25, [13,43,44]);
-    }
-    main += grid([card(find('What it is','ما هو'), 1, 43, 5), card(find("Who it's for",'لمن'), 2, 43, 4),
-      card(find('Who decides','من يقرر'), 2, 43, 4), card(find('Assumptions and risks','الافتراضات والمخاطر'), 2, 43, 4)]);
   } else if (doc.id === 'design') {
     for (const [en, arTitle, col] of [['Colors','الألوان',tr('Color','اللون')],['Fonts','الخطوط',tr('Font','الخط')]]) {
       const s = find(en, arTitle), t = tableAt(s, col);
@@ -300,9 +261,6 @@ function renderPrint(doc, ctx, { name, project, lead, body, extras }) {
     main += grid([card(find('Who can get in','من يستطيع الدخول')), privacyTable ? '' : card(privacy),
       card(find('Outside services','الخدمات الخارجية')), card(find('Work rules','قواعد العمل'))]);
     rail += (extras.match(/^<dl class="reader-facts">[\s\S]*?<\/dl>/u) || [''])[0];
-  } else if (doc.id === 'handover') {
-    rail += card(find('Who receives it','من يستلمه'), 2, 27, 6);
-    main += grid(doc.sections.filter(s => !used.has(s)).slice(0,6).map(s => card(s)));
   }
   if (!main.trim() || main === '<div class="print-grid"></div>') main = grid(doc.sections.filter(s => !used.has(s)).slice(0,6).map(s => card(s)));
   const unfeatured = doc.sections.filter(s => !used.has(s));

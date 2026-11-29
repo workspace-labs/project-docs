@@ -1,6 +1,11 @@
 # How project-docs was tested
 
-**Version 0.19.1** · 432 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+**Version 0.19.2** · 425 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+
+## 0.19.2 — unused client-sheet code removed
+
+The four example readers changed only by the removed unused styles. With page scripts off and no network,
+WebKit opened every developer sheet at 1440 × 900 and 390 × 844 (26 checks, no problem).
 
 ## 0.19.1 — the agent rules in an example
 
