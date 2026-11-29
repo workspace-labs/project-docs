@@ -12,23 +12,23 @@
 - Next.js (React), because the developer already knows it and it works well on phones.
 
 ## Brain
-- Next.js server routes in the same project, because one project is easier to look after than two.
+- Next.js server routes, because keeping them in the same project is easier to look after than two projects.
 
 ## Data storage
-- SQLite, because it is one file and easy to back up.
+- PostgreSQL, because many patients and the front desk book at the same moment, and it stops two of them taking the same slot.
   - Changed 2026-10-08: SQLite → PostgreSQL, because many patients and the front desk book at the same moment, and it stops two of them taking the same slot.
 
 ## Where it lives
-- The clinic's own in-country server, in a Docker container, because the work rules keep patient data in the country.
+- Clinic server, in Docker, because the work rules keep patient data in the country, and the clinic's own server is in the country.
 - Patients and staff use it in a browser on phones and computers, as named in the PRD.
 - TBD: the release recovery decision. Decided when the IT lead confirms the available Docker recovery paths and the clinic manager confirms who decides to go back, the signal, and what to do if the previous image cannot read the saved visits.
 
 ## Outside services
-- Microsoft 365 login: staff sign in, because the work rules require it.
+- Microsoft 365 login: staff sign-in sends the login request and expects a verified signed answer with the stable account ID; failed or unavailable login creates no session and explains that sign-in is unavailable; keeps: the staff sign-in records for 90 days; trains: no, because the work rules require it.
   - Changed 2026-11-11: staff sign-in only → staff sign-in sends the login request and expects a verified signed answer with the stable account ID; failed or unavailable login creates no session and explains that sign-in is unavailable, because a failed identity check must not grant staff access.
   - Changed 2026-11-21: no line → keeps: the staff sign-in records for 90 days; trains: no, as the IT lead read the clinic's Microsoft agreement (a made-up term for this example), because v4 was written before this was asked.
-- TBD: the text-message service for reminders and patient sign-in codes. Decided when the clinic's IT lead has approved one that keeps data in the country and has confirmed from its terms how long it keeps the phone numbers and texts and whether it may train on them.
-  The proposed contract sends the patient's phone number and the code or reminder text, expects a delivery-acceptance or failure response, and reports a failed code request without signing the patient in. A failed reminder leaves the saved visit unchanged and shows staff that delivery failed; it never says the message was delivered without confirmation.
+- TBD: the text-message service. Decided when the clinic's IT lead has approved one that keeps data in the country and has confirmed from its terms how long it keeps the phone numbers and texts and whether it may train on them.
+  It sends the reminders and the patient sign-in codes. The proposed contract sends the patient's phone number and the code or reminder text, expects a delivery-acceptance or failure response, and reports a failed code request without signing the patient in. A failed reminder leaves the saved visit unchanged and shows staff that delivery failed; it never says the message was delivered without confirmation.
 
 ## AI part
 - None: it uses no AI.

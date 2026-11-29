@@ -1,7 +1,60 @@
 # How project-docs was tested
 
-**Last verified 2026-11-26 · version 0.18.0.** All 309 automated tests passed on macOS arm64 with
-Node.js 20.20.2, with zero skips.
+**Version 0.19.0** · 430 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+
+## 0.19.0 — Drawing Sheets and expanded agent rules
+
+**Final version (2026-11-29).** The reader now shows only the developer's documents: TRD, Design, Data and
+Security. The client's documents keep their own look. The TRD and Security diagrams use English labels on
+both pages; Arabic sheets keep their text in Arabic. 430 tests passed on Node.js 18.20.8, 20.20.2 and
+22.23.1. With page scripts off and no network, WebKit opened all 12 developer sheets of the four examples
+at 1440 × 900 and 390 × 844: every sheet showed, no page overflowed sideways and every diagram drew
+(24 checks). Chromium printed one A4 landscape page per document: 4 English and 4 Arabic Cedar Clinic,
+2 Notes Digest, 2 Study Timer. Not run: a physical phone, a physical printer, and Safari printing.
+The rounds below describe how the reader reached this version.
+
+Round 8 passed 493 tests. Round 9 passed 411 after it removed the change-history resolver and its
+chain, reason and delimiter cases. Two source checks cover the replacement behavior.
+Run both with `node --test tests/reader-source.test.js`.
+
+- **History.** Change each note in turn and compare the complete generated HTML. Only the literal
+  history text may change. The English and Arabic variants cover 44 notes across the examples and
+  fixtures, giving 88 comparisons. In Notes Digest the plain cost field says `TBD`; the reader lists
+  that decision even though the note below it names a price.
+- **Literal cells.** Compare the table reader’s headers and cells with the displayed characters,
+  including spaces, Markdown marks, escaped pipes and code. The four examples, archived fixtures
+  and seven short printable tables provide 343 source cells. The paper checks compare retained rows
+  and require a short table to print for each document type.
+
+All four example readers matched fresh generation byte for byte. With the network and page scripts
+disabled, Chromium and WebKit opened all 22 sheets at 1440 × 900 and 390 × 844. Both browsers painted
+the two internal spaces in a sample cell. Chromium produced one A4 landscape page per document
+(7 English Cedar Clinic, 7 Arabic Cedar Clinic, 4 Notes Digest, 4 Study Timer). Every page contained
+its HTML sheet address and Markdown source path. A short history note printed beside its item.
+An oversized note printed an omission count and left the other rows in place.
+
+Round 10 added seven regression tests. The Study Timer Plan prints three titles and statuses,
+leaving six entries in the source. A one-step Plan with all its fields and both history notes on
+paper has zero omitted Steps entries. Bilingual checks cover dated and blocked statuses, and
+statuses already shown beside their history. With a named email provider and an open question
+about its terms, the TRD draws one provider and Security counts one. The terms question keeps its
+decision condition. A separate undecided SMS provider still gets a pending box.
+
+Round 11 added six English and Arabic tests for terms questions carried from the TRD into
+Security. When the question names its source, Security counts one provider with or without a
+decision condition. Both the reference and any written condition stay visible. Adding an
+undecided SMS supplier with its own reference raises the count to two. The TRD draws a pending
+box for that supplier and lists both decisions.
+
+Round 12 added eight English and Arabic tests for the complete wording under “Still to decide.”
+On screen and on paper, a reference after a bold question stays with the decision, with or
+without a written condition. The checks also cover a reference after the condition, literal
+asterisks in inline code, and a TRD that includes both a named provider and a pending supplier.
+
+The agent-rules tests check the original five instructions, approved sources, the three command
+slots, the conditional look section and placement permissions. The earlier terminal-project
+exercise is described in [the behavior exercises](tests/behavioral-cases.md#agent-rules-for-a-terminal-tool).
+Physical phones and printers were outside this round’s checks.
 
 ## 0.18.0 — Audit record and client companies kept apart
 

@@ -13,11 +13,11 @@ results and client requests.
 
 The skill is the folder [`skills/project-docs/`](skills/project-docs/): its instructions,
 [`SKILL.md`](skills/project-docs/SKILL.md), one reference file per document, a preview page for picking
-the look, and scripts for the meeting and Plan pages. **Nothing to install** to write or read the
-documents or to open the pages. Generating the meeting and Plan pages uses Node.js 18 or newer.
+the look, and scripts for the meeting, Plan and reader pages. **Nothing to install** to write or read the
+documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.18.0** · 309 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.19.0** · 430 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -76,8 +76,10 @@ None lines. These add no planning document or approval stage.
 English by default; **Arabic** turns every document, and the preview, right to left.
 
 Before Plan approval, the skill shows what the builder would still have to guess and where each answer
-or open choice belongs. After approval, it offers a short block for `AGENTS.md` or `CLAUDE.md` so Claude
-and Codex can see when a step is ready to build. The skill asks before editing either file.
+or open choice belongs. Open `docs/read.html` to read the developer's documents (TRD, Design, Data, Security) as Drawing Sheets, with diagrams,
+tables and open decisions drawn from the current fields. A change note appears beside its item as written. After Plan approval, the skill offers to fill the
+agent rules in `AGENTS.md` with approved commands, coding conventions, design values and protection
+rules. It asks before editing that file or adding its import to `CLAUDE.md`.
 
 If the [frameflow](https://github.com/workspace-labs/frameflow) skill is installed, project-docs offers it
 once between the TRD and the look, to draw the app's screens as a storyboard.
@@ -158,6 +160,11 @@ student builds it for themselves, so it has no data document, no handover and no
 [`notes-digest/`](skills/project-docs/examples/notes-digest/) shows a small product that uses an AI model: what the AI
 may decide alone, what a person approves, what happens when it is wrong, the examples it is checked by, and what the model costs each month.
 
+To make or refresh your own Drawing Sheets, run `node /path/to/skill/scripts/read-page.js <project-folder>`,
+using the installed skill's script path. Omit the project folder to use the current directory.
+Open the resulting `docs/read.html` in a browser for the full text. Printing gives one A4 landscape overview per document. The [Cedar Clinic example](skills/project-docs/examples/cedar-clinic/docs/read.html)
+includes a generated copy.
+
 To see the look preview without an agent, copy
 [`skills/project-docs/assets/preview/`](skills/project-docs/assets/preview/) somewhere, put an example's
 `docs/design-preview/looks.js` next to `preview.html`, and open `preview.html` in a browser.
@@ -190,8 +197,8 @@ review. The current test count, full record and remaining limits are in [`TESTIN
 
 | Where | What lives there |
 |---|---|
-| [`skills/project-docs/`](skills/project-docs/) | the skill itself: `SKILL.md`, `references/`, `assets/preview/`, `scripts/meeting-page.js`, `scripts/plan-page.js` and its Markdown reader, and `examples/` |
-| [`tests/`](tests/) | automated package checks (`node --test`): documents, meeting and plan pages, preview, font coverage, line endings, reference integrity; separate [live behavior contracts](tests/behavioral-cases.md) |
+| [`skills/project-docs/`](skills/project-docs/) | the skill itself: `SKILL.md`, `references/`, `assets/preview/`, the meeting, Plan and reader page scripts, and `examples/` |
+| [`tests/`](tests/) | automated package checks (`node --test`): documents, meeting, Plan and reader pages, preview, font coverage, line endings, reference integrity; separate [live behavior contracts](tests/behavioral-cases.md) |
 | [`tools/`](tools/) | builder-only helpers: font coverage (`font-ranges.js`) and Mac screenshots (`shot-mac.sh`) |
 | [`docs/`](docs/) | scope, decisions ([`adr/`](docs/adr/)), [architecture](docs/architecture/overview.md), [release steps](docs/operations/release.md), [security](docs/security.md), [risks and debt](docs/risks-and-debt.md) |
 | [`media/`](media/) | the picture at the top of this page |
@@ -200,7 +207,7 @@ There is no server, database or settings file: the skill needs no configuration.
 
 ## Working on project-docs
 
-See [`AGENTS.md`](AGENTS.md). Run `node --test` with Node.js 18 or newer, the same requirement as the meeting and plan page generators.
+See [`AGENTS.md`](AGENTS.md). Run `node --test` with Node.js 18 or newer, the same requirement as the meeting, Plan and reader page generators.
 
 ## Licence
 

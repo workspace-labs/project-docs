@@ -274,21 +274,85 @@ we know it works** and its history lines, before **Target** and **Status**:
 
 ## The agent instructions
 
-After the Plan is approved, offer once: "Shall I add a short block so every AI reads these documents the right way?"
+After the Plan is approved, offer once: "Shall I write the agent rules into `AGENTS.md`, so every AI builds this project the right way?"
 Only on a yes to that file, write the block below in English, whatever the documents' language. A general
 "you pick" does not grant permission. When a case touches both files, name both in the offer and get a yes to each.
+
+Fill the block from **current Approved documents only**. Read the stamp first and follow the latest
+approved change to each choice. Keep commands, identifiers and design values exactly as written, even
+when the source is Arabic. Translate explanatory prose into English. Replace each angle-bracket slot
+before writing. For an unavailable coding or security fact, name the source and say it is not set there yet.
+
+- **Commands:** start with the three unset lines below. Replace an unset value only with the exact
+  command the Approved TRD explicitly names for that action under **How the code is written**.
+  A tool name, a test directory or an instruction to run tests is insufficient. Never infer an invocation
+  from a tool, a package script or another file. Before writing, compare each filled command verbatim with
+  the current approved source for its action. If it is missing, keep `not set in docs/trd.md yet`.
+- **Optional look section:** if `DESIGN.md` is missing or its stamp is Draft, remove the entire
+  `<optional look section>` slot. Only when it is Approved, replace that slot with the look section
+  below and fill its Ready values from that file.
 
 ```markdown
 <!-- project-docs:start -->
 ## This project is built from approved documents
+
+### Before you start
+
+From `docs/plan.md` and the documents it names.
 
 1. Start at docs/plan.md and find the next step that is not done.
 2. Read only what that step needs: docs/prd.md for what to build, docs/trd.md for what it is built with, DESIGN.md for the look, docs/data.md for what is saved, docs/security.md for the protection rules, docs/handover.md for what happens after it is built.
 3. Only documents stamped Approved count. A Draft cannot authorize a step. An approved document can still hold an open TBD. A step that needs it waits.
 4. Build only that step, and only after the owner says to build it, every document it needs is Approved, and no open TBD blocks it. Otherwise, name what is missing and build nothing. For a blocking TBD, say who decides it and offer to settle it. If two documents disagree, stop and ask the owner.
 5. Never change an approved document, and never mark a step as checked. A finished step waits for the owner's check.
+
+### Commands
+
+From `docs/trd.md`, **How the code is written**.
+
+- Test: not set in docs/trd.md yet
+- Check: not set in docs/trd.md yet
+- Format: not set in docs/trd.md yet
+
+### How the code is written
+
+From `docs/trd.md`, **How the code is written**.
+
+- Language: <language>
+- Names: <naming rules>
+- File size: <file size rule>
+- Tests: <test rules>
+- Kept in: <where the code is kept>
+
+<optional look section>
+
+### Protect people and data
+
+From `docs/security.md`, **Secrets**, **Work rules**, **Personal data** and **If something goes wrong**.
+
+- Keep secrets in <where secrets live>.
+- Follow these work rules: <approved work rules>.
+- Never put marked personal data into logs, messages or test data.
+- Tell first: <first contact and any approved contact instructions>.
+
+### When unsure
+
+Follow the decisions in `docs/plan.md` and its approved source documents. Stop and ask the owner when
+unsure. Never decide a TBD.
 <!-- project-docs:end -->
 ```
+
+The look section for an Approved `DESIGN.md`:
+
+```markdown
+### The look
+
+From `DESIGN.md`, **Ready values**. Use <approved Ready values>. Never invent a colour, font or size.
+A look change needs the owner's yes.
+```
+
+When an approved document supplying these rules changes, offer to refresh the same marked block.
+Only on a yes to that file, refill it from the current approved sources using the same placement rules.
 
 | Project has | Do |
 |---|---|

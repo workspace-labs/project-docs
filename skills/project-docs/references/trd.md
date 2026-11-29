@@ -4,6 +4,9 @@ Written only after the PRD is approved. It says what the project is built with a
 every AI on every computer follows it.
 
 **The rule above all:** you never pick the technology. The person picks, or it is `TBD`.
+Write an open choice as `TBD`. A single current choice under **Where it lives** supplies the enclosure
+label. The **Model** line supplies a separate box with the model and its written location. Work rules
+keep their own wording. The reader shows an item with a change note as text beside its history.
 
 ## Contents
 
@@ -196,8 +199,13 @@ the TRD is written:
 ## The document
 
 Write exactly these headings, in this order. Each choice is one line: `- <choice>, because <reason>.`
-Approved choices are **locked**: change them only on the person's yes, with a dated `Changed` line under
-the old one (see SKILL.md).
+Keep `<choice>` a short name of one to four words (`PostgreSQL`, `Clinic server, in Docker`); every detail goes
+in the reason. A `TBD` names what is open in a few words, and the details follow on the next line. The reader
+page draws the short name and shows the full line in its table.
+Approved choices are **locked**: change them only on the person's yes. Then rewrite the main line to the
+new choice and keep the history under it as a dated `Changed` line (see SKILL.md). The main line is always
+the current choice; the reader page draws it and shows the `Changed` lines as text. A `TBD` settled in
+place keeps its `TBD` line with the `Changed` line under it; it is closed and is not drawn.
 A technical approval does not supply facts about the client. Keep each such line grounded in a client
 answer or record it as `TBD`.
 

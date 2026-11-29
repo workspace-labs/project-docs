@@ -682,7 +682,11 @@ test('a waiting step names its choice word for word: a shortened name, a piece o
   };
   for (const [lang, c] of Object.entries(cases)) {
     const L = LANGS[lang];
-    const trd = read(`${c.folder}/docs/trd.md`), plan = read(`${c.folder}/docs/plan.md`);
+    // The examples now use a short TBD name; this test works on the longer whole name.
+    const short = lang === 'en' ? 'TBD: the text-message service.' : 'لم يُحسم بعد: خدمة الرسائل النصية.';
+    const longName = (lang === 'en' ? 'TBD: ' : 'لم يُحسم بعد: ') + c.name + '.';
+    const trd = read(`${c.folder}/docs/trd.md`).replace(short, longName);
+    const plan = read(`${c.folder}/docs/plan.md`).replaceAll(short.replace(/\.$/, ''), longName.replace(/\.$/, ''));
     const waitCount = [...plan.matchAll(new RegExp(L.waitingFor.source, 'gm'))].length;
     // The example's plan with every ⛔ label replaced (what the plan says now is the per-project test's business).
     const waitingOn = (what) => plan.replace(new RegExp(L.waitingFor.source, 'gm'), (line, old) => line.replace(old, what));
@@ -775,12 +779,15 @@ test('the approved Plan offers the exact instructions and all four placement cas
     '<!-- project-docs:start -->',
     '## This project is built from approved documents',
     '',
+    '### Before you start',
+    '',
+    'From `docs/plan.md` and the documents it names.',
+    '',
     '1. Start at docs/plan.md and find the next step that is not done.',
     '2. Read only what that step needs: docs/prd.md for what to build, docs/trd.md for what it is built with, DESIGN.md for the look, docs/data.md for what is saved, docs/security.md for the protection rules, docs/handover.md for what happens after it is built.',
     '3. Only documents stamped Approved count. A Draft cannot authorize a step. An approved document can still hold an open TBD. A step that needs it waits.',
     '4. Build only that step, and only after the owner says to build it, every document it needs is Approved, and no open TBD blocks it. Otherwise, name what is missing and build nothing. For a blocking TBD, say who decides it and offer to settle it. If two documents disagree, stop and ask the owner.',
     "5. Never change an approved document, and never mark a step as checked. A finished step waits for the owner's check.",
-    '<!-- project-docs:end -->',
   ].join('\n');
   const placement = [
     '| Neither file | create `AGENTS.md` with the block, and `CLAUDE.md` holding only `@AGENTS.md` |',
@@ -790,14 +797,47 @@ test('the approved Plan offers the exact instructions and all four placement cas
   ].join('\n');
   const instructions = plan.split('\n## The agent instructions\n')[1]?.split('\n## The document\n')[0];
   assert.ok(instructions, 'one Plan reference section for the instructions');
-  assert.ok(instructions.includes('```markdown\n' + block + '\n```'));
+  assert.ok(instructions.includes('```markdown\n' + block + '\n\n### Commands'));
+  const marked = instructions.split('<!-- project-docs:start -->')[1]?.split('<!-- project-docs:end -->\n```')[0];
+  assert.ok(instructions.includes('<!-- project-docs:end -->\n```'));
+  assert.deepStrictEqual([...marked.matchAll(/^### (.+)$|^<optional look section>$/gm)].map(m => m[0]), [
+    '### Before you start', '### Commands', '### How the code is written', '<optional look section>',
+    '### Protect people and data', '### When unsure',
+  ]);
+  assert.match(marked, /From `docs\/security\.md`[\s\S]*?Never put marked personal data into logs, messages or test data/);
+  assert.match(marked, /Stop and ask the owner when\s+unsure\. Never decide a TBD/);
+  assert.match(instructions, /When an approved document supplying these rules changes, offer to refresh the same marked block/);
   assert.ok(instructions.includes(placement));
-  assert.ok(instructions.includes('Shall I add a short block so every AI reads these documents the right way?'));
+  assert.ok(instructions.includes('Shall I write the agent rules into `AGENTS.md`, so every AI builds this project the right way?'));
   assert.match(instructions, /After the Plan is approved, offer once/);
   assert.match(instructions, /Only on a yes to that file/);
   assert.match(instructions, /In `CLAUDE\.md`, replace the old one-line pointer with the `@AGENTS\.md` import/);
   assert.match(instructions, /If the import already exists, keep it and remove only the old pointer/);
   assert.doesNotMatch(trd, /The pointer line/i);
+});
+
+test('agent command slots contain no default invocation and accept only the Approved TRD’s exact command', () => {
+  const rules = skillText('references/plan.md').split('\n## The agent instructions\n')[1].split('\n## The document\n')[0];
+  const template = rules.split('<!-- project-docs:start -->')[1].split('<!-- project-docs:end -->')[0];
+  const commands = template.split('### Commands\n')[1].split('\n###')[0].trim();
+  assert.deepStrictEqual(commands.split('\n'), [
+    'From `docs/trd.md`, **How the code is written**.', '',
+    '- Test: not set in docs/trd.md yet', '- Check: not set in docs/trd.md yet', '- Format: not set in docs/trd.md yet',
+  ]);
+  assert.match(oneLine(rules), /exact command the Approved TRD explicitly names for that action under \*\*How the code is written\*\*/);
+  assert.match(oneLine(rules), /compare each filled command verbatim with the current approved source for its action/);
+});
+
+test('the base agent block has no look rules and the separate look section requires an Approved DESIGN.md', () => {
+  const rules = skillText('references/plan.md').split('\n## The agent instructions\n')[1].split('\n## The document\n')[0];
+  const template = rules.split('<!-- project-docs:start -->')[1].split('<!-- project-docs:end -->')[0];
+  assert.doesNotMatch(template, /### The look|Ready values|Never invent a colour/);
+  assert.match(oneLine(rules), /if `DESIGN\.md` is missing or its stamp is Draft, remove the entire `<optional look section>` slot/);
+  assert.match(oneLine(rules), /Only when it is Approved, replace that slot/);
+  const look = rules.split('The look section for an Approved `DESIGN.md`:')[1].split('```markdown\n')[1].split('\n```')[0];
+  assert.match(look, /^### The look\n/);
+  assert.match(look, /From `DESIGN\.md`, \*\*Ready values\*\*/);
+  assert.match(look, /Never invent a colour, font or size\.\s+A look change needs the owner's yes/);
 });
 
 test('the meeting reference gives a lossless upgrade from 0.13.0 and honors the old Stop', () => {

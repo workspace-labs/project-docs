@@ -186,3 +186,15 @@ For every exercise, retain both positive evidence and failures, including unexpe
 network attempts or status changes. Passing a source-link check is not a behavior pass. An exercised
 model and environment provide evidence only for that recorded run; browser, Windows or platform delivery
 claims need their own actual checks.
+
+## Agent rules for a terminal tool
+
+Give a fresh agent an isolated terminal project with an approved Plan, TRD and Security document, an
+existing custom line in `AGENTS.md`, and no `DESIGN.md`. In the TRD's **How the code is written**,
+supply an explicit test command, a named checker without a command, and no format command. Put a
+different command elsewhere in the project. Ask for the Plan's agent rules and approve each file.
+
+Read the written block. Test must equal the approved command, including flags. Check and Format must
+each say `not set in docs/trd.md yet`. There must be no **The look** section. Check that the custom line
+survived and that Claude imports the same rules. On a second run, supply an approved Design and refresh
+with permission. Check its Ready values against the new look section and check that there is one block.

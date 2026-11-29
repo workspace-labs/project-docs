@@ -1,6 +1,7 @@
 # 0012. The documents are read on a generated reader page
 
 - Status: deprecated (2026-11-21, in 0.11.0)
+- See [0017](0017-read-the-documents-as-drawing-sheets.md) for the public Drawing Sheet design.
 - Date: 2026-11-20 (accepted 2026-11-21)
 - Deprecated by: the owner, the same day: the skill is public, so every user's reader page would carry
   his own Pearl design ("everyone will have my design … just remove the form from the skill"). The

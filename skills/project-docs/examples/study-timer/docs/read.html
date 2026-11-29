@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="project-docs read-page">
+<title>Study Timer · Documents</title><style>
+* { box-sizing: border-box }
+html, body { margin: 0 }
+body {
+  background: #eef1f5;
+  color: #14233d;
+  font: 14px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.sheet {
+  display: none;
+  max-width: 1400px;
+  margin: 18px auto;
+  scroll-margin-block-start: 18px;
+  min-height: calc(100vh - 36px);
+  grid-template-columns: minmax(0, 1fr) 330px;
+  background: #fff;
+  border: 2px solid #14233d;
+  overflow-wrap: anywhere;
+}
+.sheet:first-child, .sheet:target { display: grid }
+main:has(.sheet:target) > .sheet:first-child:not(:target) { display: none }
+.sheet:focus { outline: none }
+.sheet[dir=rtl] { font-family: ReaderNaskh, Georgia, serif; font-size: 16px; line-height: 1.55 }
+.sheet[dir=rtl] :is(h1,h2,h3,summary,figcaption,.rail header strong) { font-family: inherit }
+.draw { grid-template-columns: minmax(0,1fr); min-width: 0; padding: 20px 24px; display: grid; gap: 12px; align-content: start }
+h1, h2, h3, h4, p, ol, ul, dl, dd, figure, blockquote { margin: 0 }
+h1, h2, h3, h4, .rail header strong { font-family: Georgia, "Times New Roman", serif }
+h1 { font-size: 30px; line-height: 1.13; letter-spacing: -.012em }
+h2 { font-size: 17px; line-height: 1.2; margin-bottom: 8px }
+h3 { font-size: 16px; margin-block: 10px 5px }
+.lead, figcaption { color: #4b5b78 }
+.lead { margin-top: 3px }
+.box { background: white; min-width: 0; padding: 11px 14px; border: 1px solid #b9c6da }
+.box p + p, .box ul + p, .box p + ul { margin-block-start: .35em }
+ul, ol { padding-inline-start: 1.3em }
+li + li { margin-block-start: .22em }
+a { color: #205d9e; text-underline-offset: .16em }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #155bb1; outline-offset: 2px }
+.sheet:focus-visible { outline: none }
+summary { cursor: pointer }
+::marker { color: #485d79 }
+pre { margin: .4em 0; white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f9fc; border-inline-start: 2px solid #b9c6da; padding: 8px }
+code, bdi { unicode-bidi: isolate }
+code { font-size: .91em }
+/* A filename filter keeps its own reading direction on an Arabic sheet. */
+[dir="rtl"] code { unicode-bidi: plaintext }
+blockquote { border-inline-start: 2px solid #b9c6da; padding-inline-start: .75em }
+.tbd { display: inline; padding: 0 4px; background: #fff1c2; color: #794500; border-radius: 3px; font-weight: 700 }
+.change { color: #235d98; white-space: pre-wrap }
+.table-wrap { max-width: 100%; overflow: auto; margin-block: 6px }
+table { width: 100%; border-collapse: collapse; font-size: .96em }
+td, th { text-align: start; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #b9c6da; white-space: pre-wrap }
+.sheet[dir="rtl"] :is(td, th) { unicode-bidi: plaintext; text-align: right }
+thead th { border-block-end: 1.5px solid #14233d; color: #465772 }
+.title-block { min-width: 0; background: #f7f9fc; border-inline-start: 2px solid #14233d }
+.rail { position: sticky; top: 0; max-height: calc(100vh - 36px); overflow: auto; scrollbar-width: thin; }
+.rail > :is(header,section,footer) { padding: 8px 13px; border: 0; border-bottom: 1px solid #14233d; background: transparent }
+.rail > footer { border: 0; color: #4b5b78; font-size: 12px }
+.rail small, .kv dt, .rail > section > h2 { color: #4b5b78; font: inherit; font-size: 12px }
+.rail small, .rail header strong { display: block }
+.rail > section > h2 { margin-bottom: 5px }
+.rail header strong { font-size: 22px; line-height: 1.15 }
+.kv { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #14233d }
+.kv div { padding: 7px 13px; min-width: 0 }
+.kv div:nth-child(odd) { border-inline-end: 1px solid #b9c6da }
+.kv div:nth-child(-n+2) { border-bottom: 1px solid #b9c6da }
+.kv dd { font-weight: 650 }
+.decision-list ul { list-style: none; padding: 0 }
+.decision-list li { padding: 6px 0; border-bottom: 1px dashed #c58637; font-size: 13px; line-height: 1.35 }
+.decision-list li b { display: block; color: #14233d; font-weight: 650 }
+.decision-list li span { display: block; color: #975a16; font-size: 12.5px; margin-top: 2px }
+nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px }
+nav a, nav [aria-current] { display: inline-block; padding-block: 3px; font-size: 13px; font-weight: 600 }
+nav [aria-current] { color: #14233d }
+.phone-nav, .phone-version { display: none }
+@media screen and (max-width: 1000px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); margin: 8px; scroll-margin-block-start: 8px; min-height: 0 }
+  .draw { padding: 14px; gap: 10px }
+  .title-block { border-inline-start: 0; border-block-start: 2px solid #14233d }
+  .rail { position: static; max-height: none; overflow: visible }
+  .phone-version { display: block; margin-top: .25em; color: #4b5b78; font-size: .9em }
+  .phone-nav { display: block; margin-block-start: 8px; color: #205d9e }
+  .phone-nav > summary { width: fit-content; font-weight: 600 }
+  nav { gap: 0 14px }
+  nav a, nav [aria-current] { padding-block: 8px; font-size: 14px }
+}
+@media screen and (max-width: 600px) {
+  .draw { padding: 11px }
+  h1 { font-size: 26px }
+  .box { padding: 10px }
+}
+
+.trd-figure{margin:0;padding:10px 13px;background:#fff;border:1px solid #b9c6da}
+.trd-figure figcaption{font:italic 13px/1.45 Georgia,serif;color:#465772}
+[dir=rtl] .trd-figure figcaption{font:inherit;font-size:.9em}
+.trd-scroll-cue{display:none}
+.trd-scroll{max-width:100%;overflow-x:auto}
+.trd-scroll svg{width:100%;min-width:620px;height:auto;display:block}
+.trd-host{fill:#eef6ff;stroke:#2b6cb0;stroke-width:1.5;stroke-dasharray:3 3}
+.trd-node{fill:#fff;stroke:#14233d;stroke-width:1.25}
+.trd-node.service,.trd-node.ai{fill:#f3f7fd}
+.trd-node.pending{fill:#fff8e6;stroke:#975a16;stroke-dasharray:5 4}
+.trd-location{font-size:14px;font-weight:650;fill:#235d98}
+.trd-name{font-size:15px;font-weight:650;fill:#14233d}
+.trd-key,.trd-undecided{font-size:13px;fill:#4b5b78}
+.trd-undecided{fill:#824d0d}
+.trd-line{fill:none;stroke:#14233d;stroke-width:1.8}
+.trd-line.open{stroke:#975a16;stroke-dasharray:5 4}
+.trd-figure marker .ink{fill:#14233d}.trd-figure marker .open{fill:#975a16}
+.trd-lower{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:12px}
+.trd-rule-column{display:grid;gap:12px;min-width:0}
+.trd-stack{width:100%;border-collapse:collapse;font-size:13px;line-height:1.38}
+.trd-stack th,.trd-stack td{text-align:start;vertical-align:top;padding:3px 4px;border-bottom:1px solid #c3cedf;overflow-wrap:anywhere}
+.trd-stack th:first-child{width:21%}.trd-stack td:nth-child(2){width:28%;font-weight:600;color:#14233d}
+.trd-stack td .tbd{font-weight:inherit}
+.trd-stack thead th{border-bottom:1.5px solid #14233d;font-size:12px;color:#465772}
+.trd-detail{margin:0;font-size:inherit;line-height:inherit}
+.trd-detail>summary{cursor:pointer;color:inherit;overflow-wrap:anywhere}
+.trd-detail>summary::marker{color:#526a87;font-size:.74em}
+.trd-rules{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px;line-height:1.4;color:#4b5b78}
+.trd-rules>div{break-inside:avoid;min-width:0}
+.trd-rules>div>strong{display:block;font-size:13.5px}
+.trd-field{display:block;font-weight:400}
+.trd-rules strong{color:#14233d}
+.trd-tags{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}
+.trd-tags>div{max-width:100%;border:1px solid #b9c6da;background:#fff;padding:2px 6px;overflow-wrap:anywhere}
+.trd-total{font:600 20px/1.25 Georgia,serif;color:#14233d}
+[dir=rtl] .trd-total{font-family:inherit}
+.trd-cost-group,.trd-unknown{display:flex;align-items:center;gap:7px;margin-block:4px;font-size:12px;color:#465772}
+.trd-bar{height:9px;border:1px solid #14233d;display:flex;flex:1}
+.trd-bar i{flex-basis:0;min-width:0}.trd-color-0{background:#2b6cb0}.trd-color-1{background:#84a7d4}.trd-color-2{background:#bdd0e9}
+.trd-excluded{font-size:12px;color:#465772}
+.trd-legend{list-style:none;margin:2px 0 6px;padding:0;font-size:12.5px;color:#14233d}
+.trd-legend li{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;padding:1px 0}
+.trd-legend i{width:10px;height:10px;border:1px solid #14233d}
+.trd-legend span:last-child{color:#4b5b78;text-align:end}
+.trd-unknown i{width:30px;height:9px;border:1px solid #975a16;background:repeating-linear-gradient(45deg,#fff1c2 0 4px,#f2d48a 4px 7px)}
+@media(max-width:1000px){.trd-lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.trd-scroll-cue{display:block;color:#465772;font-size:12px}}
+@media(max-width:600px){.trd-rules{font-size:14px}.trd-stack{font-size:13.5px}.trd-scroll svg{min-width:720px}}
+@media print{.trd-scroll-cue{display:none}.trd-scroll{overflow:visible}.trd-scroll svg{min-width:0}.trd-lower{display:block}.trd-figure,.trd-stack tr{break-inside:avoid}.trd-rule-column{display:block}}
+
+@media screen and (max-width:600px){.trd-stack th:first-child{width:20%}.trd-stack td:nth-child(2){width:34%}}
+
+@media screen and (min-width:1001px){#trd>.draw{padding:10px 16px;gap:8px}#trd .trd-lower .box{padding:9px 10px}}
+
+.trd-figure figcaption,.diagram-label-key{overflow-wrap:anywhere}
+/* The diagram is drawn in English on both pages; written names keep their own direction. */
+.sheet[dir=rtl] .trd-figure,.sheet[dir=rtl] .trd-figure figcaption{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.trd-figure text{unicode-bidi:plaintext}
+
+/* Extra views share the drawing sheet's ink, paper and rules. */
+.reader-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
+.reader-facts > div { padding:10px 12px; border-block-end:1px solid #b9c6da; }
+.reader-facts dt { color:#40516d; font-size:.77rem; }
+.reader-facts dd { margin:.12em 0 0; font-size:1.2rem; font-weight:bold; font-variant-numeric:tabular-nums; }
+.reader-label-line { display:grid; grid-template-columns:minmax(7rem,26%) 1fr; gap:12px; padding:6px 0; border-block-end:1px solid #dae1eb; }
+.reader-table-wrap,.schema-scroll { overflow-x:auto; max-width:100%; }
+.reader-table { border-collapse:collapse; width:100%; }
+.reader-table th,.reader-table td { text-align:start; vertical-align:top; }
+.reader-risk b { display:inline-block; padding:1px 5px; background:#fff1be; color:#573600; border:1px dashed #975700; }
+.reader-loss { padding:8px 12px; }
+.incident-steps { display:grid; gap:10px; list-style:none; counter-reset:incident; padding:0; margin:0; }
+.incident-steps > li { counter-increment:incident; display:grid; grid-template-columns:24px 1fr; column-gap:8px; font-size:12.5px; color:#4b5b78; }
+.incident-steps > li::before { content:counter(incident); grid-row:span 3; width:24px; height:24px; border-radius:50%; background:#14233d; color:#fff; display:grid; place-items:center; font:700 12px/1 -apple-system,sans-serif; }
+.incident-steps > li > b { color:#14233d; font-size:13px; }
+.incident-steps > li > p { margin:0; }
+.sec-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-block-end:6px; }
+.sec-card { border:1.5px solid #14233d; border-radius:10px; padding:10px 12px; }
+.sec-card b { display:block; font-size:15px; }
+.sec-card span { color:#4b5b78; font-size:13px; }
+.sec-node { stroke:#14233d; stroke-width:1.4; fill:#fff; }
+.sec-node.service { fill:#f3f7fd; }
+.sec-node.pending { fill:#fff8e6; stroke:#975a16; stroke-dasharray:5 4; }
+.sec-line { stroke:#2b6cb0; stroke-width:2; stroke-dasharray:6 4; }
+.sec-line-label { font-size:11.5px; font-weight:650; fill:#235d98; }
+.sec-small { font-size:11.5px; fill:#14233d; }
+.sec-mono { font:12px ui-monospace,Menlo,monospace; fill:#14233d; }
+.schema-figure { margin:0; padding:12px 14px; border:1px solid #b9c6da; background:#fff; }
+.schema-figure figcaption { color:#40516d; font-size:.85rem; margin-block-start:6px; }
+.sheets-diagram { display:block; width:100%; min-width:510px; max-width:850px; margin:auto; }
+.sheets-diagram rect { fill:#f7f9fc; stroke:#14233d; stroke-width:1.4; }
+.sheets-diagram text { fill:#14233d; }
+.sheet-label { font-weight:bold; font-size:16px; }
+.sheet-field { font:13px ui-monospace,monospace; }
+.sheet-edge { fill:none; stroke:#426084; stroke-width:1.7; }
+.sheet-arrow { fill:#284566; }
+.schema-key { margin-block-start:5px; }
+.schema-links { list-style:none; display:flex; flex-wrap:wrap; gap:.2em 1.3em; padding:0; margin:.2em 0 0; }
+.schema-links li { margin:0; font: .95em/1.4 ui-monospace,monospace; overflow-wrap:anywhere; }
+.colour-chip { display:inline-block; vertical-align:middle; margin-inline-end:.45em; width:1.5em; height:1em; border:1px solid #79879a; }
+.font-specimen { display:block; font-size:1.1rem; margin:.15em 0; line-height:1.45; }
+.ready-samples { display:flex; flex-wrap:wrap; gap:6px; margin-block-end:10px; }
+.ready-samples > div { display:flex; align-items:center; gap:10px; border:1px solid #b9c6da; padding:4px 7px; }
+.step-state { display:inline-block; border:1px solid #a3b4c9; color:#283d5e; padding:2px 5px; line-height:1.35; }
+.state-done { background:#e8f0e9; color:#22472b; }
+.state-check { background:#e7eef8; color:#203e6b; }
+.state-blocked { background:#fff2c2; color:#654400; border-style:dashed; }
+@media(max-width:650px) {
+  .incident-steps,.reader-label-line { grid-template-columns:1fr; }
+  .reader-label-line { gap:3px; }
+}
+@media print {
+  .reader-table-wrap,.schema-scroll { overflow:visible; }
+  .sheets-diagram { min-width:0; }
+  .reader-table tr,.incident-steps > li,.schema-figure { break-inside:avoid; }
+}
+
+.design-feel { font:italic 1.15rem/1.5 Georgia,serif; border-inline-start:4px solid #14233d; padding-inline-start:12px; }
+.sheet[dir=rtl] .design-feel { font-family:inherit; font-style:normal; }
+.design-swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-block-end:8px; }
+.design-swatch { border:1px solid #b9c6da; border-radius:8px; overflow:hidden; }
+.design-swatch i { display:block; height:52px; border-block-end:1px solid #b9c6da; }
+.design-swatch div { padding:6px 9px; font-size:12px; color:#4b5b78; }
+.design-swatch b { display:block; color:#14233d; font-size:13px; }
+.design-swatch code, .design-swatch span { display:block; }
+.design-piece { min-height:42px; display:grid; place-items:center; padding:6px 10px; margin-block-end:6px; font-size:14px; }
+.design-scale { display:flex; gap:12px; align-items:flex-end; margin-block-end:6px; }
+.design-scale i { display:block; background:#2b6cb0; }
+.design-scale small { display:block; text-align:center; color:#4b5b78; font-size:11px; }
+
+.print-sheet{display:none}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  body{background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main>article.sheet,main>article.sheet:first-child,main>article.sheet:target,main:has(.sheet:target)>article.sheet:first-child:not(:target){
+    display:block;margin:0;min-height:auto;max-width:none;border:0;outline:0;break-before:page;
+  }
+  main>article.sheet:first-child,main:has(.sheet:target)>article.sheet:first-child:not(:target){break-before:auto}
+  main>.sheet>.draw,main>.sheet>.title-block{display:none}
+  .sheet>.print-sheet{
+    display:grid;border:1.5pt solid #14233d;
+    height:190mm;grid-template-rows:minmax(0,1fr) auto;break-inside:avoid;color:#14233d;background:#fff;
+    font:9pt/1.28 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  }
+  .sheet[dir=rtl]>.print-sheet{font:10pt/1.3 ReaderNaskh,Georgia,serif}
+  /* Reserve the actual footer first. Flex wrapping moves an oversized pair
+     of columns intact onto the next (off-sheet) column. The spare then gets
+     the entire first column and shows a bounded index. It is one pixel tall
+     when the preferred pair fits. No source row is cut at the page edge. */
+  .print-fit{display:flex;flex-flow:column wrap;align-content:flex-start;min-height:0;overflow:hidden}
+  .print-spare,.print-columns{width:100%}
+  .print-spare{flex:1 0 1px;container:print-spare / size}
+  .print-columns{flex:none;min-height:calc(100% - 1px);display:grid;grid-template-columns:minmax(0,1fr) 63mm;grid-template-rows:1fr auto}
+  .print-index{display:none}
+  @container print-spare (min-height:30mm){
+    .print-index{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 63mm}
+    .index-body{padding:5mm}
+    .index-rail{background:#f7f9fc;border-inline-start:1.5pt solid #14233d}
+    .index-rail>header,.index-rail>.print-meta{padding:3mm}
+    .index-rail>header{border-block-end:1pt solid #14233d}
+    .print-index section{padding:3mm;border:1pt solid #aabbd3;margin-block:4mm}
+  }
+  .print-main,.print-rail{min-width:0}
+  .print-main{padding:3mm 4.5mm}
+  .print-main>header{margin-bottom:2mm}
+  .print-main>header h2{font:600 17pt/1.14 Georgia,serif;margin:0}
+  .print-main>header p,.print-sheet footer,.print-sheet dt,.print-sheet small{color:#465772}
+  .print-rail{background:#f7f9fc;border-inline-start:1.5pt solid #14233d}
+  .print-rail>header,.print-rail>.print-meta,.print-rail>.print-card{padding:3mm}
+  .print-rail>header{border-bottom:1pt solid #14233d}
+  .print-rail>header h3{font:600 15pt/1.16 Georgia,serif;margin:1mm 0 0}
+  .print-sheet h3{font-size:10.5pt;margin:0 0 1mm}
+  .print-sheet[dir=rtl] h3,.sheet[dir=rtl] .print-sheet h2,.sheet[dir=rtl] .print-sheet h3{font-family:inherit}
+  .print-sheet .print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm}
+  .print-card{border:.7pt solid #aabbd3;margin:0 0 2mm;padding:2mm 2.5mm;break-inside:avoid}
+  .print-grid>.print-card{margin:0}
+  .print-rail>.print-card{margin:0;border:0;border-bottom:.7pt solid #97a8c0}
+  .print-sheet .print-card p+p{margin-top:1mm}
+  .print-sheet table{font-size:inherit;line-height:1.25;width:100%;border-collapse:collapse;table-layout:fixed}
+  .print-sheet :is(td,th){padding:.7mm 1.3mm;text-align:start;vertical-align:top;border:0;border-inline-end:.65pt solid #aabbd3;border-bottom:.65pt solid #aabbd3}
+  .print-sheet :is(td,th):last-child{border-inline-end:0}
+  .print-sheet thead th{background:#223550;color:white;border:0}
+  .print-sheet tbody tr:nth-child(even){background:#f4f7fb}
+  .print-sheet tbody tr:last-child td{border-bottom:1pt solid #223550}
+  .print-sheet .print-more{display:block;font-size:8pt;margin-top:.8mm}
+  /* Reserve a constant slot. Wrapping moves a long note into the hidden
+     column and the omission count takes its place in the visible column. */
+  .paper-note{display:flex;flex-flow:column wrap;align-content:flex-start;height:4.2em;overflow:hidden;color:#235d98}
+  .note-spare,.note-text{width:100%}
+  .note-spare{flex:1 0 1px;container:note-spare / size}
+  .print-sheet .note-spare>.print-more{display:none}
+  .note-text{flex:none;min-height:calc(100% - 1px);font-size:8pt;line-height:1.22;white-space:pre-wrap}
+  @container note-spare (min-height:1em){.print-sheet .note-spare>.print-more{display:block}}
+  .print-sheet .trd-figure{padding:1.5mm 2mm;margin-bottom:2mm}
+  .print-sheet .trd-figure svg{width:100%;max-height:35mm;min-width:0}
+  .print-sheet .trd-figure figcaption{font-size:8.5pt}
+  .print-sheet .trd-scroll-cue{display:none}
+  .print-sheet .trd-scroll,.print-sheet .schema-scroll{overflow:visible}
+  .print-sheet .schema-figure{padding:1.5mm 2mm;margin-bottom:2mm}
+  .print-sheet .sheets-diagram{width:100%;min-width:0;max-height:107mm}
+  .print-sheet .schema-figure figcaption{font-size:8.5pt}
+  .print-sheet .font-specimen{font-size:9pt;margin:0;line-height:1.25}
+  .print-sheet .print-meta,.print-rail .reader-facts{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+  .print-sheet .print-meta{border-bottom:.7pt solid #97a8c0}
+  .print-meta>div,.print-rail .reader-facts>div{min-width:0;padding:0}
+  .print-rail .reader-facts{padding:3mm;border-bottom:.7pt solid #97a8c0}
+  .print-rail .reader-facts>div{border:0}
+  .print-sheet dt,.print-sheet small{font-size:8pt}
+  .print-sheet dd{font-weight:650;margin:0;font-size:9pt}
+  .print-sheet .print-response{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm;list-style-position:inside;padding:0}
+  .print-response li{border-block-start:1pt solid #14233d;padding-block-start:1mm;margin:0}
+  .print-sheet footer,.print-sheet .print-related{grid-column:1/-1;border-top:.8pt solid #14233d;padding:1.6mm 4.5mm;font-size:8.5pt}
+  .print-sheet .print-related{padding-block:.8mm}
+  .print-sheet .print-related .print-more{display:inline;margin-inline-start:1em}
+  .print-sheet footer p+p{margin-top:1mm}
+}
+
+
+</style></head><body><main>
+<article class="sheet" tabindex="-1" id="trd" lang="en" dir="ltr" aria-labelledby="heading-trd"><div class="draw"><header><h1 id="heading-trd">TRD: Study Timer</h1><p class="lead">What it is built with, where it runs, what it costs and the rules it must follow.</p><p class="phone-version">v2 · Draft</p><details class="phone-nav"><summary>Documents</summary><nav aria-label="Documents"><span aria-current="page">TRD</span> <a href="#security">Security</a></nav></details></header><figure class="trd-figure" dir="ltr"><small class="trd-scroll-cue">Scroll across the diagram to read all parts.</small><div class="trd-scroll" tabindex="0" role="region" aria-label="System diagram"><svg viewBox="0 0 920 164" role="img" aria-label="One student. On the student's own computer, as one Python file. Screen — The terminal, as plain lines of text"><defs><marker id="trd-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="ink" d="M0 0 10 5 0 10z"/></marker><marker id="trd-arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="open" d="M0 0 10 5 0 10z"/></marker></defs><rect class="trd-host" x="203" y="9" width="699" height="148" rx="10"/><g><title>On the student's own computer, as one Python file</title><text class="trd-location" x="552.5" y="28" text-anchor="middle" textLength="347" lengthAdjust="spacingAndGlyphs">On the student's own computer, as one Python file</text></g><g data-part="person"><title>One student</title><rect class="trd-node person" x="2" y="53" width="164" height="58" rx="10"/><text class="trd-name" x="84" y="87" text-anchor="middle" textLength="92" lengthAdjust="spacingAndGlyphs">One student</text></g><path class="trd-line ink" d="M166 82 C190 82 190 99 214 99" marker-end="url(#trd-arrow-ink)"/><g data-part="screen"><title>Screen — The terminal, as plain lines of text</title><rect class="trd-node screen" x="217" y="70" width="671" height="58" rx="10"/><text class="trd-key" x="552.5" y="96" text-anchor="middle" textLength="46" lengthAdjust="spacingAndGlyphs">Screen</text><text class="trd-name" x="552.5" y="112" text-anchor="middle" textLength="257" lengthAdjust="spacingAndGlyphs">The terminal, as plain lines of text</text></g></svg></div><figcaption>Fig. 1. The dashed enclosure groups the parts running together.</figcaption></figure><div class="trd-lower"><section class="box"><h2>What it is built with</h2><table class="trd-stack"><thead><tr><th scope="col">Part</th><th scope="col">Choice</th><th scope="col" id="trd-why">Why</th></tr></thead><tbody><tr><th scope="row">Screen</th><td>The terminal, as plain lines of text</td><td>because the PRD rules out windows.</td></tr><tr><th scope="row">Brain</th><td>None: everything runs inside the one small program.</td><td></td></tr><tr><th scope="row">Data storage</th><td>None: it saves nothing.</td><td></td></tr><tr><th scope="row">Where it lives</th><td>On the student's own computer, as one Python file</td><td>because Python is already installed there.</td></tr><tr><th scope="row">Outside services</th><td>None</td><td>it never goes online.</td></tr><tr><th scope="row">AI part</th><td>None</td><td>it uses no AI.<ul><li><p class="change">Changed 2026-11-16: no line → it uses no AI, because v1, approved 2026-10-08, was written before this line was asked.</p></li></ul></td></tr></tbody></table></section><div class="trd-rule-column"><section class="box"><h2>Rules it must follow</h2><div class="trd-rules"><div><strong>Online or offline:</strong> <span>offline only.</span></div><div><strong>Security:</strong> <span>see <code>docs/security.md</code>.</span></div><div><strong>Languages:</strong> <span>English.</span></div><div><strong>Speed:</strong> <span>starts in under a second.</span></div><div><strong>Available:</strong> <span>when the student runs it.</span></div><div><strong>Accessibility:</strong> <span>None: no screens.</span></div></div></section><section class="box"><h2>Work rules</h2><div class="trd-rules"><div><strong>None:</strong> <span>personal project.</span></div></div></section></div></div></div><aside class="title-block" aria-label="Title block"><div class="rail"><header><small>Document</small><strong>Technical requirements</strong></header><dl class="kv"><div><dt>File</dt><dd><bdi>docs/trd.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>Open items</dt><dd><bdi><span class="open-count">0</span> TBD</bdi></dd></div></dl><section class="box"><h2>Running cost</h2><strong class="trd-total">None: nothing is paid for</strong><ul><li><p><strong>Each month:</strong> None: nothing is paid for, because it runs on the student's own computer.</p>
+<ul><li><p class="change">Changed 2026-11-16: no line → nothing is paid for, because v1, approved 2026-10-08, was written before this line was asked.</p></li></ul></li></ul></section><section class="box"><h2>How the code is written</h2><div class="trd-tags"><div><strong>Language:</strong> <span>Python 3.</span></div><div><strong>Formatting:</strong> <span>Ruff format, default settings.</span></div><div><strong>Checks:</strong> <span>Ruff, with no warnings left behind.</span></div><div><strong>Names:</strong> <span>snake_case.</span></div><div><strong>File size:</strong> <span>one file, kept under about 200 lines.</span></div><div><strong>Tests:</strong> <span>pytest, in <code>tests/</code>.</span></div><div><strong>Kept in:</strong> <span>the student's computer, with a second copy in their private GitHub repository.</span><ul><li><p class="change">Changed 2026-11-16: no line → the student's computer with a second copy, because v1, approved 2026-10-08, was written before this line was asked.</p></li></ul></div></div></section><section class="decision-list"><h2>Still to decide</h2><p>No open items</p></section><section class="sheet-links"><h2>Documents</h2><nav aria-label="Documents"><span aria-current="page">TRD</span> <a href="#security">Security</a></nav></section><footer>Drawn from <bdi>docs/trd.md</bdi>. The text file stays the source.</footer></div></aside><div class="print-sheet"><div class="print-fit"><div class="print-spare"><div class="print-index"><div class="index-body"><header><h2>Technical requirements</h2><p>What it is built with, where it runs, what it costs and the rules it must follow.</p></header><section><h3>Sections in the source</h3><ul><li>Work rules</li><li>Screen</li><li>Brain</li><li>Data storage</li><li>Where it lives</li><li>Outside services</li></ul><small class="print-more" dir="ltr">4 more in the source</small></section><p>Document details<small class="print-more" dir="ltr">24 more in the source</small></p></div><aside class="index-rail"><header><small>Print overview</small><h3>Technical requirements</h3></header><dl class="print-meta"><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>File</dt><dd><bdi>docs/<wbr>trd.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Open items</dt><dd>0</dd></div></dl></aside></div></div><div class="print-columns"><div class="print-main"><header><h2>TRD: Study Timer</h2><p>What it is built with, where it runs, what it costs and the rules it must follow.</p></header><figure class="trd-figure" dir="ltr"><small class="trd-scroll-cue">Scroll across the diagram to read all parts.</small><div class="trd-scroll" tabindex="0" role="region" aria-label="System diagram"><svg viewBox="0 0 920 164" role="img" aria-label="One student. On the student's own computer, as one Python file. Screen — The terminal, as plain lines of text"><defs><marker id="print-trd-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="ink" d="M0 0 10 5 0 10z"/></marker><marker id="print-trd-arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="open" d="M0 0 10 5 0 10z"/></marker></defs><rect class="trd-host" x="203" y="9" width="699" height="148" rx="10"/><g><title>On the student's own computer, as one Python file</title><text class="trd-location" x="552.5" y="28" text-anchor="middle" textLength="347" lengthAdjust="spacingAndGlyphs">On the student's own computer, as one Python file</text></g><g data-part="person"><title>One student</title><rect class="trd-node person" x="2" y="53" width="164" height="58" rx="10"/><text class="trd-name" x="84" y="87" text-anchor="middle" textLength="92" lengthAdjust="spacingAndGlyphs">One student</text></g><path class="trd-line ink" d="M166 82 C190 82 190 99 214 99" marker-end="url(#print-trd-arrow-ink)"/><g data-part="screen"><title>Screen — The terminal, as plain lines of text</title><rect class="trd-node screen" x="217" y="70" width="671" height="58" rx="10"/><text class="trd-key" x="552.5" y="96" text-anchor="middle" textLength="46" lengthAdjust="spacingAndGlyphs">Screen</text><text class="trd-name" x="552.5" y="112" text-anchor="middle" textLength="257" lengthAdjust="spacingAndGlyphs">The terminal, as plain lines of text</text></g></svg></div><figcaption>Fig. 1. The dashed enclosure groups the parts running together.</figcaption></figure><section class="print-card"><h3>What it is built with</h3><table><colgroup><col style="width:19%"><col style="width:37%"><col style="width:44%"></colgroup><thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead><tbody><tr><td>Screen</td><td>The terminal, as plain lines of text</td><td>because the PRD rules out windows.</td></tr><tr><td>Brain</td><td>None: everything runs inside the one small program.</td><td></td></tr><tr><td>Data storage</td><td>None: it saves nothing.</td><td></td></tr><tr><td>Where it lives</td><td>On the student's own computer, as one Python file</td><td>because Python is already installed there.</td></tr><tr><td>Outside services</td><td>None</td><td>it never goes online.</td></tr></tbody></table><small class="print-more" dir="ltr">2 more in the source</small></section><div class="print-grid"><section class="print-card"><h3>Rules it must follow</h3><p>Online or offline: offline only.</p><p>Security: see docs/security.md.</p><small class="print-more" dir="ltr">4 more in the source</small></section><section class="print-card"><h3>Work rules</h3><p>None: personal project.</p></section></div></div><aside class="print-rail"><header><small>Print overview</small><h3>Technical requirements</h3></header><dl class="print-meta"><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>File</dt><dd><bdi>docs/<wbr>trd.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Open items</dt><dd>0</dd></div></dl><section class="print-card"><h3>Running cost</h3><p>Each month: None: nothing is paid for, because it runs on the student's own computer.</p><span class="paper-note"><span class="note-spare"><small class="print-more" dir="ltr">1 more in the source</small></span><span class="note-text">Changed 2026-11-16: no line → nothing is paid for, because v1, approved 2026-10-08, was written before this line was asked.</span></span></section><section class="print-card"><h3>How the code is written</h3><p>Language: Python 3.</p><p>Formatting: Ruff format, default settings.</p><p>Names: snake_case.</p><small class="print-more" dir="ltr">5 more in the source</small></section></aside></div></div><footer><p>Full text, decisions and change history · <bdi>docs/read.html#trd</bdi> · <bdi>docs/trd.md</bdi></p></footer></div></article>
+<article class="sheet" tabindex="-1" id="security" lang="en" dir="ltr" aria-labelledby="heading-security"><div class="draw"><header><h1 id="heading-security">Security: Study Timer</h1><p class="lead">Who can get in, how information is protected and what to do if something goes wrong.</p><p class="phone-version">v2 · Draft</p><details class="phone-nav"><summary>Documents</summary><nav aria-label="Documents"><a href="#trd">TRD</a> <span aria-current="page">Security</span></nav></details></header><section class="box"><h2>Who can get in</h2><ul><li><p>Nobody signs in: it runs only on the person's own computer.</p></li></ul></section><section class="box"><h2>How it's protected</h2><div class="trd-rules"><div><strong>Records:</strong> <span>None: nobody signs in, so there is no one else's data to reach.</span></div><div><strong>Database:</strong> <span>None: it saves nothing.</span></div><div><strong>Sign-in:</strong> <span>None: nobody signs in.</span></div><div><strong>Connections:</strong> <span>None: it never uses a network.</span></div><div><strong>Audit:</strong> <span>None: it saves nothing and has no access to anyone else's protected records.</span></div></div></section><section class="box"><h2>Secrets</h2><ul><li><p>None: it needs no keys or passwords.</p></li></ul></section><section class="box"><h2>Personal data</h2><ul><li><p>None: it saves nothing.</p></li></ul></section><section class="box"><h2>Outside services</h2><div class="reader-label-line"><b>None:</b><div>it never goes online.</div></div></section><section class="box"><h2>Work rules</h2><ul><li><p>None: personal project.</p></li></ul></section></div><aside class="title-block" aria-label="Title block"><div class="rail"><header><small>Document</small><strong>Security</strong></header><dl class="kv"><div><dt>File</dt><dd><bdi>docs/security.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>Open items</dt><dd><bdi><span class="open-count">0</span> TBD</bdi></dd></div></dl><dl class="reader-facts"><div><dt>Marked personal fields</dt><dd>0</dd></div><div><dt>Marked secret fields</dt><dd>0</dd></div><div><dt>Outside services</dt><dd>0</dd></div></dl><section class="box"><h2>If something goes wrong</h2><ol class="incident-steps"><li><b>Tell first:</b><p>None: the student is the only user and handles it.</p></li><li><b>Do first:</b><p>delete it and download it again from its release page.</p></li><li><b>Tell the people affected:</b><p>None: nobody else's data is involved.</p></li></ol></section><section class="decision-list"><h2>Still to decide</h2><p>No open items</p></section><section class="sheet-links"><h2>Documents</h2><nav aria-label="Documents"><a href="#trd">TRD</a> <span aria-current="page">Security</span></nav></section><footer>Drawn from <bdi>docs/security.md</bdi>. The text file stays the source.</footer></div></aside><div class="print-sheet"><div class="print-fit"><div class="print-spare"><div class="print-index"><div class="index-body"><header><h2>Security</h2><p>Who can get in, how information is protected and what to do if something goes wrong.</p></header><section><h3>Sections in the source</h3><ul><li>Who can get in</li><li>How it's protected</li><li>Secrets</li><li>Personal data</li><li>Outside services</li><li>Work rules</li></ul><small class="print-more" dir="ltr">1 more in the source</small></section><p>Document details<small class="print-more" dir="ltr">13 more in the source</small></p></div><aside class="index-rail"><header><small>Print overview</small><h3>Security</h3></header><dl class="print-meta"><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>File</dt><dd><bdi>docs/<wbr>security.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Open items</dt><dd>0</dd></div></dl></aside></div></div><div class="print-columns"><div class="print-main"><header><h2>Security: Study Timer</h2><p>Who can get in, how information is protected and what to do if something goes wrong.</p></header><section class="print-card"><h3>If something goes wrong</h3><ol class="print-response"><li>Tell first: None: the student is the only user and handles it.</li><li>Do first: delete it and download it again from its release page.</li><li>Tell the people affected: None: nobody else's data is involved.</li></ol></section><div class="print-grid"><section class="print-card"><h3>Who can get in</h3><p>Nobody signs in: it runs only on the person's own computer.</p></section><section class="print-card"><h3>Personal data</h3><p>None: it saves nothing.</p></section><section class="print-card"><h3>Outside services</h3><p>None: it never goes online.</p></section><section class="print-card"><h3>Work rules</h3><p>None: personal project.</p></section></div></div><aside class="print-rail"><header><small>Print overview</small><h3>Security</h3></header><dl class="print-meta"><div><dt>Project</dt><dd>Study Timer</dd></div><div><dt>File</dt><dd><bdi>docs/<wbr>security.md</bdi></dd></div><div><dt>Version</dt><dd>v2 · Draft</dd></div><div><dt>Open items</dt><dd>0</dd></div></dl><dl class="reader-facts"><div><dt>Marked personal fields</dt><dd>0</dd></div><div><dt>Marked secret fields</dt><dd>0</dd></div><div><dt>Outside services</dt><dd>0</dd></div></dl></aside><div class="print-related"><p>Other sections · How it's protected · Secrets · Document details<small class="print-more" dir="ltr">6 more in the source</small></p></div></div></div><footer><p>Full text, decisions and change history · <bdi>docs/read.html#security</bdi> · <bdi>docs/security.md</bdi></p></footer></div></article>
+</main></body></html>

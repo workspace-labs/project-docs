@@ -2,6 +2,30 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.19.0] - 2026-11-29
+
+- The developer's documents (TRD, Design, Data and Security) can be read together at `docs/read.html`.
+  The client's documents (PRD, Handover, Plan) keep their own look. Each developer document has its own white
+  Drawing Sheet, with diagrams, tables and the decisions still open. The sheet reads offline in
+  English or Arabic and can be refreshed from the Markdown as decisions change.
+- Drawings and costs use the written fields. When a TRD choice changes, the main line is rewritten to the
+  new choice and the old one stays under it as a dated `Changed` note, so the drawing shows the current
+  choice. Change notes stay beside their items as text. Table cells
+  preserve their source characters. Each printed overview counts omitted entries and gives both source paths.
+- The TRD sheet draws the system: who uses it, where it runs, its parts, its outside services and what is
+  still open. The Security sheet draws who can reach what: the people and how they sign in, where sign-in is
+  checked, the app and the marked personal and secret fields, and where data leaves. The Design sheet shows
+  the colours as cards, the fonts in their own type, the spacing to scale and the standard pieces drawn in
+  the project's colours. Diagrams and labels are in English on both pages; Arabic sheets keep their text in
+  Arabic.
+- A TRD choice is now written as a short name of one to four words, with every detail in its reason, so the
+  diagram stays readable.
+- Why: a developer should see what to build, with what, where it runs and what is still open in one look,
+  without reading every line first.
+- After Plan approval, the optional marked block in `AGENTS.md` gives the next builder the project's
+  approved commands, coding conventions, design values and protection rules. A missing command stays
+  unset. Existing instructions can be refreshed with the owner's permission.
+
 ## [0.18.0] - 2026-11-26
 
 - Security asks whether one copy of the product will serve more than one client company. If it will, how

@@ -39,41 +39,41 @@ Steps run in order. Status: not started · ⛔ waits for a TBD choice · ◐ bui
 - **How we know it works:** a patient asks for a code, it arrives by text, and with it they see only their own visits; 5 wrong codes pause sign-in for 15 minutes. With two made-up patients, signed in as patient A, try to open patient B's visit by its link: it is refused. Only after this step and step 4 are checked does the site go online.
   - Changed 2026-11-11: going online after steps 4 and 5 → going online only after step 10 is also checked; a failed code-service response grants no sign-in and shows the TRD's unavailable message; network connections use HTTPS/TLS with certificate validation, because live collection also needs the owner-supplied notice, recovery and release checks.
   - Changed 2026-11-20: code-service check → keep that check and, before enabling paid sends, check the cost of delivering one code against TRD: Running cost, including any charged failures and retries, because the service charges per message.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 6: A patient moves or cancels their own visit
 - **Covers:** M2
 - **How we know it works:** signed in (step 5), move a visit to another free time, then cancel it; both work until two hours before, and are refused after that with a clear message. Then, signed in as patient A, try to open, move and cancel another patient's (B's) visit: each try is refused, and B's visit is unchanged.
   - Changed 2026-11-11: visit changes and ownership check → the same check plus staff process a verified made-up patient's removal request using Data's removal route, and the patient, linked visits and linked audit records disappear while another patient's records remain, because retention and removal must work without deleting someone else's data.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 7: The reminder the day before
 - **Covers:** M3, TRD: Running cost
 - **How we know it works:** a visit booked for tomorrow gets a text message at 18:00 today, once.
   - Changed 2026-11-11: successful reminder only → the same check plus a failed service response leaves the saved visit unchanged and shows staff a delivery failure rather than a success, because the TRD defines the service-down behavior.
   - Changed 2026-11-20: reminder-service check → keep that check and, before enabling paid sends, check the cost of delivering one reminder against TRD: Running cost, including any charged failures and retries, because the service charges per message.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 8: Write the API guide
 - **Covers:** TRD: Brain
 - **How we know it works:** after the sign-in, visit changes and reminder in steps 5 to 7 work, every request the screens make is in `docs/api.md` with what it sends and what comes back, and a new developer can follow it.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 9: Every page in Arabic, right to left
 - **Covers:** TRD: Languages
 - **How we know it works:** after the patient pages in steps 5 and 6 work, switch to Arabic. Every page reads right to left in Noto Naskh Arabic, with nothing left in English.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 10: Release safely before collecting real patient data
 - **Covers:** TRD: Where it lives, Work rules, Recovery, Kept in; Data: How long it's kept, If this copy is lost; Security: Connections, Audit
-- **How we know it works:** after steps 4 and 5, show the clinic manager's supplied patient notice before collecting personal data. This also waits for the text-message service for reminders and patient sign-in codes and the release recovery decision. On isolated made-up records, restore a backup into a separate database and read the same visits back. Document the Docker release and try the agreed Release recovery under TRD: Where it lives on that isolated copy, with its signal and decision maker. Try the previous image only if it can read the newly saved visits. Otherwise try the agreed alternative. Give the release a version and a dated line in `CHANGELOG.md`, from the clinic's own git repository. Follow the README from an empty computer as another operator and check that only the IT lead can read audit records, expired audit records are removed at 90 days, and the public doctor list does not create protected-record audit events. These are checks to run, not claimed results.
+- **How we know it works:** after steps 4 and 5, show the clinic manager's supplied patient notice before collecting personal data. This also waits for the text-message service and the release recovery decision. On isolated made-up records, restore a backup into a separate database and read the same visits back. Document the Docker release and try the agreed Release recovery under TRD: Where it lives on that isolated copy, with its signal and decision maker. Try the previous image only if it can read the newly saved visits. Otherwise try the agreed alternative. Give the release a version and a dated line in `CHANGELOG.md`, from the clinic's own git repository. Follow the README from an empty computer as another operator and check that only the IT lead can read audit records, expired audit records are removed at 90 days, and the public doctor list does not create protected-record audit events. These are checks to run, not claimed results.
   - Changed 2026-11-21: generic restore → keep that check, restoring the IT lead's nightly copy from the second disk into the separate database, and confirm that at most one day of visits would be lost (Data: If this copy is lost), because Data now names the copy and the allowed loss.
 - **Status:** ⛔ waits for TBD: the owner-supplied patient notice
 
 ### Step 11: Functional test
 - **Covers:** M1, M2, M3, M4, M5
 - **How we know it works:** the checks of steps 1 to 10 run again in one go, in English and Arabic, and the reminder reaches a real phone through the text-message service. This also waits for step 10's patient notice and release recovery decision.
-- **Status:** ⛔ waits for TBD: the text-message service for reminders and patient sign-in codes
+- **Status:** ⛔ waits for TBD: the text-message service
 
 ### Step 12: Security test
 - **Covers:** Security

@@ -1,0 +1,58 @@
+.trd-figure{margin:0;padding:10px 13px;background:#fff;border:1px solid #b9c6da}
+.trd-figure figcaption{font:italic 13px/1.45 Georgia,serif;color:#465772}
+[dir=rtl] .trd-figure figcaption{font:inherit;font-size:.9em}
+.trd-scroll-cue{display:none}
+.trd-scroll{max-width:100%;overflow-x:auto}
+.trd-scroll svg{width:100%;min-width:620px;height:auto;display:block}
+.trd-host{fill:#eef6ff;stroke:#2b6cb0;stroke-width:1.5;stroke-dasharray:3 3}
+.trd-node{fill:#fff;stroke:#14233d;stroke-width:1.25}
+.trd-node.service,.trd-node.ai{fill:#f3f7fd}
+.trd-node.pending{fill:#fff8e6;stroke:#975a16;stroke-dasharray:5 4}
+.trd-location{font-size:14px;font-weight:650;fill:#235d98}
+.trd-name{font-size:15px;font-weight:650;fill:#14233d}
+.trd-key,.trd-undecided{font-size:13px;fill:#4b5b78}
+.trd-undecided{fill:#824d0d}
+.trd-line{fill:none;stroke:#14233d;stroke-width:1.8}
+.trd-line.open{stroke:#975a16;stroke-dasharray:5 4}
+.trd-figure marker .ink{fill:#14233d}.trd-figure marker .open{fill:#975a16}
+.trd-lower{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:12px}
+.trd-rule-column{display:grid;gap:12px;min-width:0}
+.trd-stack{width:100%;border-collapse:collapse;font-size:13px;line-height:1.38}
+.trd-stack th,.trd-stack td{text-align:start;vertical-align:top;padding:3px 4px;border-bottom:1px solid #c3cedf;overflow-wrap:anywhere}
+.trd-stack th:first-child{width:21%}.trd-stack td:nth-child(2){width:28%;font-weight:600;color:#14233d}
+.trd-stack td .tbd{font-weight:inherit}
+.trd-stack thead th{border-bottom:1.5px solid #14233d;font-size:12px;color:#465772}
+.trd-detail{margin:0;font-size:inherit;line-height:inherit}
+.trd-detail>summary{cursor:pointer;color:inherit;overflow-wrap:anywhere}
+.trd-detail>summary::marker{color:#526a87;font-size:.74em}
+.trd-rules{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px;line-height:1.4;color:#4b5b78}
+.trd-rules>div{break-inside:avoid;min-width:0}
+.trd-rules>div>strong{display:block;font-size:13.5px}
+.trd-field{display:block;font-weight:400}
+.trd-rules strong{color:#14233d}
+.trd-tags{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}
+.trd-tags>div{max-width:100%;border:1px solid #b9c6da;background:#fff;padding:2px 6px;overflow-wrap:anywhere}
+.trd-total{font:600 20px/1.25 Georgia,serif;color:#14233d}
+[dir=rtl] .trd-total{font-family:inherit}
+.trd-cost-group,.trd-unknown{display:flex;align-items:center;gap:7px;margin-block:4px;font-size:12px;color:#465772}
+.trd-bar{height:9px;border:1px solid #14233d;display:flex;flex:1}
+.trd-bar i{flex-basis:0;min-width:0}.trd-color-0{background:#2b6cb0}.trd-color-1{background:#84a7d4}.trd-color-2{background:#bdd0e9}
+.trd-excluded{font-size:12px;color:#465772}
+.trd-legend{list-style:none;margin:2px 0 6px;padding:0;font-size:12.5px;color:#14233d}
+.trd-legend li{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;padding:1px 0}
+.trd-legend i{width:10px;height:10px;border:1px solid #14233d}
+.trd-legend span:last-child{color:#4b5b78;text-align:end}
+.trd-unknown i{width:30px;height:9px;border:1px solid #975a16;background:repeating-linear-gradient(45deg,#fff1c2 0 4px,#f2d48a 4px 7px)}
+@media(max-width:1000px){.trd-lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.trd-scroll-cue{display:block;color:#465772;font-size:12px}}
+@media(max-width:600px){.trd-rules{font-size:14px}.trd-stack{font-size:13.5px}.trd-scroll svg{min-width:720px}}
+@media print{.trd-scroll-cue{display:none}.trd-scroll{overflow:visible}.trd-scroll svg{min-width:0}.trd-lower{display:block}.trd-figure,.trd-stack tr{break-inside:avoid}.trd-rule-column{display:block}}
+
+@media screen and (max-width:600px){.trd-stack th:first-child{width:20%}.trd-stack td:nth-child(2){width:34%}}
+
+@media screen and (min-width:1001px){#trd>.draw{padding:10px 16px;gap:8px}#trd .trd-lower .box{padding:9px 10px}}
+
+.trd-figure figcaption,.diagram-label-key{overflow-wrap:anywhere}
+/* The diagram is drawn in English on both pages; written names keep their own direction. */
+.sheet[dir=rtl] .trd-figure,.sheet[dir=rtl] .trd-figure figcaption{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.trd-figure text{unicode-bidi:plaintext}

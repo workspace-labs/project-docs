@@ -1,0 +1,86 @@
+.print-sheet{display:none}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  body{background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main>article.sheet,main>article.sheet:first-child,main>article.sheet:target,main:has(.sheet:target)>article.sheet:first-child:not(:target){
+    display:block;margin:0;min-height:auto;max-width:none;border:0;outline:0;break-before:page;
+  }
+  main>article.sheet:first-child,main:has(.sheet:target)>article.sheet:first-child:not(:target){break-before:auto}
+  main>.sheet>.draw,main>.sheet>.title-block{display:none}
+  .sheet>.print-sheet{
+    display:grid;border:1.5pt solid #14233d;
+    height:190mm;grid-template-rows:minmax(0,1fr) auto;break-inside:avoid;color:#14233d;background:#fff;
+    font:9pt/1.28 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  }
+  .sheet[dir=rtl]>.print-sheet{font:10pt/1.3 ReaderNaskh,Georgia,serif}
+  /* Reserve the actual footer first. Flex wrapping moves an oversized pair
+     of columns intact onto the next (off-sheet) column. The spare then gets
+     the entire first column and shows a bounded index. It is one pixel tall
+     when the preferred pair fits. No source row is cut at the page edge. */
+  .print-fit{display:flex;flex-flow:column wrap;align-content:flex-start;min-height:0;overflow:hidden}
+  .print-spare,.print-columns{width:100%}
+  .print-spare{flex:1 0 1px;container:print-spare / size}
+  .print-columns{flex:none;min-height:calc(100% - 1px);display:grid;grid-template-columns:minmax(0,1fr) 63mm;grid-template-rows:1fr auto}
+  .print-index{display:none}
+  @container print-spare (min-height:30mm){
+    .print-index{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 63mm}
+    .index-body{padding:5mm}
+    .index-rail{background:#f7f9fc;border-inline-start:1.5pt solid #14233d}
+    .index-rail>header,.index-rail>.print-meta{padding:3mm}
+    .index-rail>header{border-block-end:1pt solid #14233d}
+    .print-index section{padding:3mm;border:1pt solid #aabbd3;margin-block:4mm}
+  }
+  .print-main,.print-rail{min-width:0}
+  .print-main{padding:3mm 4.5mm}
+  .print-main>header{margin-bottom:2mm}
+  .print-main>header h2{font:600 17pt/1.14 Georgia,serif;margin:0}
+  .print-main>header p,.print-sheet footer,.print-sheet dt,.print-sheet small{color:#465772}
+  .print-rail{background:#f7f9fc;border-inline-start:1.5pt solid #14233d}
+  .print-rail>header,.print-rail>.print-meta,.print-rail>.print-card{padding:3mm}
+  .print-rail>header{border-bottom:1pt solid #14233d}
+  .print-rail>header h3{font:600 15pt/1.16 Georgia,serif;margin:1mm 0 0}
+  .print-sheet h3{font-size:10.5pt;margin:0 0 1mm}
+  .print-sheet[dir=rtl] h3,.sheet[dir=rtl] .print-sheet h2,.sheet[dir=rtl] .print-sheet h3{font-family:inherit}
+  .print-sheet .print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm}
+  .print-card{border:.7pt solid #aabbd3;margin:0 0 2mm;padding:2mm 2.5mm;break-inside:avoid}
+  .print-grid>.print-card{margin:0}
+  .print-rail>.print-card{margin:0;border:0;border-bottom:.7pt solid #97a8c0}
+  .print-sheet .print-card p+p{margin-top:1mm}
+  .print-sheet table{font-size:inherit;line-height:1.25;width:100%;border-collapse:collapse;table-layout:fixed}
+  .print-sheet :is(td,th){padding:.7mm 1.3mm;text-align:start;vertical-align:top;border:0;border-inline-end:.65pt solid #aabbd3;border-bottom:.65pt solid #aabbd3}
+  .print-sheet :is(td,th):last-child{border-inline-end:0}
+  .print-sheet thead th{background:#223550;color:white;border:0}
+  .print-sheet tbody tr:nth-child(even){background:#f4f7fb}
+  .print-sheet tbody tr:last-child td{border-bottom:1pt solid #223550}
+  .print-sheet .print-more{display:block;font-size:8pt;margin-top:.8mm}
+  /* Reserve a constant slot. Wrapping moves a long note into the hidden
+     column and the omission count takes its place in the visible column. */
+  .paper-note{display:flex;flex-flow:column wrap;align-content:flex-start;height:4.2em;overflow:hidden;color:#235d98}
+  .note-spare,.note-text{width:100%}
+  .note-spare{flex:1 0 1px;container:note-spare / size}
+  .print-sheet .note-spare>.print-more{display:none}
+  .note-text{flex:none;min-height:calc(100% - 1px);font-size:8pt;line-height:1.22;white-space:pre-wrap}
+  @container note-spare (min-height:1em){.print-sheet .note-spare>.print-more{display:block}}
+  .print-sheet .trd-figure{padding:1.5mm 2mm;margin-bottom:2mm}
+  .print-sheet .trd-figure svg{width:100%;max-height:35mm;min-width:0}
+  .print-sheet .trd-figure figcaption{font-size:8.5pt}
+  .print-sheet .trd-scroll-cue{display:none}
+  .print-sheet .trd-scroll,.print-sheet .schema-scroll{overflow:visible}
+  .print-sheet .schema-figure{padding:1.5mm 2mm;margin-bottom:2mm}
+  .print-sheet .sheets-diagram{width:100%;min-width:0;max-height:107mm}
+  .print-sheet .schema-figure figcaption{font-size:8.5pt}
+  .print-sheet .font-specimen{font-size:9pt;margin:0;line-height:1.25}
+  .print-sheet .print-meta,.print-rail .reader-facts{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+  .print-sheet .print-meta{border-bottom:.7pt solid #97a8c0}
+  .print-meta>div,.print-rail .reader-facts>div{min-width:0;padding:0}
+  .print-rail .reader-facts{padding:3mm;border-bottom:.7pt solid #97a8c0}
+  .print-rail .reader-facts>div{border:0}
+  .print-sheet dt,.print-sheet small{font-size:8pt}
+  .print-sheet dd{font-weight:650;margin:0;font-size:9pt}
+  .print-sheet .print-response{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm;list-style-position:inside;padding:0}
+  .print-response li{border-block-start:1pt solid #14233d;padding-block-start:1mm;margin:0}
+  .print-sheet footer,.print-sheet .print-related{grid-column:1/-1;border-top:.8pt solid #14233d;padding:1.6mm 4.5mm;font-size:8.5pt}
+  .print-sheet .print-related{padding-block:.8mm}
+  .print-sheet .print-related .print-more{display:inline;margin-inline-start:1em}
+  .print-sheet footer p+p{margin-top:1mm}
+}
