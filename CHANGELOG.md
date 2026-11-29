@@ -2,6 +2,11 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.19.3] - 2026-11-29
+
+- New README picture: the client meeting form on top of the seven planning documents, each stamped
+  Approved with a date. The skill folder is unchanged from 0.19.2.
+
 ## [0.19.2] - 2026-11-29
 
 - Removed the reader code that drew the PRD, Handover and Plan sheets. Since 0.19.0 the reader shows only

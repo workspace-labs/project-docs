@@ -1,6 +1,11 @@
 # How project-docs was tested
 
-**Version 0.19.2** · 425 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+**Version 0.19.3** · 425 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+
+## 0.19.3 — New README picture
+
+- Only `README.md`, `CHANGELOG.md`, this file and the picture changed; `skills/project-docs/` is the same as
+  0.19.2. `node --test` passed 425/425.
 
 ## 0.19.2 — unused client-sheet code removed
 

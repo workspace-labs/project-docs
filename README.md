@@ -1,6 +1,6 @@
 # project-docs
 
-![project-docs, from the first meeting to after the handover: meet the client, ask only what is open, write and approve seven documents, build only when ready, then look after it; beside it a printed client meeting form in the Teal look and a real plan board](media/project-docs-hero-v5.png)
+![project-docs, from the first meeting to after the handover: a client meeting form on top of seven planning documents (PRD, TRD, Design, Data, Security, Handover, Build plan), each stamped Approved with a date](media/project-docs-hero-v6.jpg)
 
 **Write your project documents before building and keep a maintenance record after handover.**
 
@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan and reader pages. **Nothing to insta
 documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.19.2** · 425 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.19.3** · 425 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
