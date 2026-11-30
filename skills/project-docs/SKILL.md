@@ -105,17 +105,17 @@ The line right under each document's title is its stamp, `> v1 · Draft` at firs
 
 ## Locks: approved choices never vanish
 
-The TRD's technology choices and DESIGN.md's look are **locked** once approved. Only the person changes
-them. Never rewrite a locked line: keep it, and add the change under it:
-
+Approved lines are **locked**. Only the person can change them. In the TRD, put the current value on the
+main line and keep any fixed label (such as `**Speed:**`). Record the old value in a dated `Changed` line
+underneath. Keep every earlier `Changed` line as written. For example, when the database changes:
 ```markdown
-- Database: SQLite, because it is one file and works offline.
+- PostgreSQL, because several clinics now share one database.
   - Changed 2026-11-02: SQLite → PostgreSQL, because several clinics now share one database.
 ```
-
-Then raise the version and set the stamp back to `Draft` until it is approved again. Apply the same rule
-to any approved line; Plan status lines and generated Data ready blocks preserve history as their
-references say. A document that has **never been approved** has nothing locked yet: just edit it.
+In other documents, including DESIGN.md, keep the approved line and add the dated `Changed` line under it.
+Plan status lines and generated Data ready blocks follow their references. Except for ordinary Plan progress,
+raise the version after a change and return the approved document to `Draft` until it is approved again.
+A document that has **never been approved** has nothing locked yet: just edit it.
 
 **Settling a `TBD` in an approved document is a change too:** keep the `TBD` line and add
 `  - Changed <date>: TBD → <the choice>, because <reason>.` under it. Then update what waited for it: Data's

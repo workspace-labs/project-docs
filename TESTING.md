@@ -1,6 +1,28 @@
 # How project-docs was tested
 
-**Version 0.19.3** · 425 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-11-29. Each run had zero failures and zero skips.
+**Version 0.19.4** · 427 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-12-01. Each run had zero failures and zero skips.
+
+## 0.19.4 — Changed choices on approved TRD lines (2026-12-01)
+
+- On 2026-12-01, the written-rule test caught 15 deliberate mistakes in separate runs on
+  Node.js 20.20.2. They covered who controls locked lines, keeping earlier history, returning a changed
+  document to Draft, the Plan progress exception and keeping a settled TBD with its change underneath.
+  The test passed before the first reversal and after restoring the files. The full suite passed on
+  all three versions above, and the bundled font check passed. The browser check below was on 2026-11-30.
+- The starting suite passed 425/425 on Node.js 20.20.2. In a temporary copy of the original files, the
+  new main-line check reported Notes Digest lines 25 and 41. The written-rule check and the strengthened
+  AI safety-limit check also failed there. All three passed with the corrected files.
+- The four example TRDs were checked against their latest replacement values. English and Arabic cases
+  covered stale main lines, multiple changes, equivalent Unicode spellings, additions, settled TBDs
+  and collapsed history. The safety-limit check also verified that archiving the change leaves a
+  nonempty Decides alone answer without the archived limit.
+- The full `node --test` runs included the LF and CRLF fixtures. The written-rule test checked the
+  root README in the repository. `node tools/font-ranges.js --check` passed.
+- Regenerated only the Notes Digest reader. In desktop Chromium, offline with page scripts disabled,
+  the visible Decides alone and Speed values and their dated notes matched the source. The wider
+  browser and print checks, the preview and the Pandoc comparison were not rerun.
+- **Upload zip.** 110 files under one `project-docs/` root, the same as the skill folder, with no tests,
+  PDFs or `.DS_Store` files.
 
 ## 0.19.3 — New README picture
 

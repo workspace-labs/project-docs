@@ -2,6 +2,17 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.19.4] - 2026-12-01
+
+**Fixed.** The skill and README now agree with the TRD guide about ordinary changes after approval.
+The main line carries the current value and keeps its label. The dated history below keeps the old value.
+The reader displays the main line, so an old value there could give the reader an outdated instruction.
+In Notes Digest, the AI safety limit now appears on the Decides alone line and the timing method on the
+Speed line. Both corrections use the decisions already recorded in the example.
+
+**Verification.** All 427 tests passed on Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64.
+The bundled font check passed. In Chromium, both corrected values and their history matched the Markdown.
+
 ## [0.19.3] - 2026-11-29
 
 - New README picture: the client meeting form on top of the seven planning documents, each stamped

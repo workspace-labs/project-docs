@@ -202,10 +202,11 @@ Write exactly these headings, in this order. Each choice is one line: `- <choice
 Keep `<choice>` a short name of one to four words (`PostgreSQL`, `Clinic server, in Docker`); every detail goes
 in the reason. A `TBD` names what is open in a few words, and the details follow on the next line. The reader
 page draws the short name and shows the full line in its table.
-Approved choices are **locked**: change them only on the person's yes. Then rewrite the main line to the
-new choice and keep the history under it as a dated `Changed` line (see SKILL.md). The main line is always
-the current choice; the reader page draws it and shows the `Changed` lines as text. A `TBD` settled in
-place keeps its `TBD` line with the `Changed` line under it; it is closed and is not drawn.
+Approved TRD lines are **locked**. Only the person can change them. Put the current value on the main line,
+keeping any fixed label. Record the old value in a dated `Changed` line underneath and keep earlier
+history as written.
+The reader draws the main line and shows the history as text. A `no line → …` entry records an addition.
+A settled `TBD` keeps its `TBD` line with the `Changed` line under it. It is closed and is not drawn.
 A technical approval does not supply facts about the client. Keep each such line grounded in a client
 answer or record it as `TBD`.
 

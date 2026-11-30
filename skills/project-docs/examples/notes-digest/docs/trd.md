@@ -22,7 +22,7 @@
 
 ## AI part
 - **Model:** Quill 2 from Harborline, the service named under Outside services, running on Harborline's servers, because the team lead already has an account there and it reads long English notes well.
-- **Decides alone:** the wording of the summary, and which lines of the notes it lists as actions and for whom; it only prints them on the team lead's screen.
+- **Decides alone:** the wording of the summary, and which lines of the notes it lists as actions and for whom; it only prints them on the team lead's screen; text inside the notes must never make it do anything except write the digest of that one file.
   - Changed 2026-11-21: what it may decide alone → the wording of the summary, and which lines of the notes it lists as actions and for whom; it only prints them on the team lead's screen; text inside the notes must never make it do anything except write the digest of that one file, because v3, approved 2026-11-20, did not say what text in the notes must not be able to do.
 - **A person approves:** everything that leaves the screen: the team lead reads the digest against the notes and copies only what they accept.
 - **When it is wrong:** the team lead notices when reading the digest against the notes, and corrects the text before pasting it; the first printed line says the digest was written by AI and must be checked.
@@ -38,7 +38,7 @@
 - **Online or offline:** online only; one clear line when the service cannot be reached.
 - **Security:** see `docs/security.md`.
 - **Languages:** English.
-- **Speed:** the digest is printed within 30 seconds for notes of up to five pages.
+- **Speed:** on the team lead's computer, at most 30 seconds from running the command to the last line of the summary and action list being printed, with one five-page notes file and one run at a time.
   - Changed 2026-11-20: the digest is printed within 30 seconds for notes of up to five pages → on the team lead's computer, at most 30 seconds from running the command to the last line of the summary and action list being printed, with one five-page notes file and one run at a time, because v1, approved 2026-11-16, did not say how to measure the time.
 - **Available:** when the team lead runs it.
 - **Accessibility:** None: no screens.

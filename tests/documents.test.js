@@ -530,6 +530,54 @@ for (const { folder, lang, showcase, staffProviderIdentity, network = false, aud
   });
 }
 
+// Report the source lines whose current value only appears in history. Keep line numbers through archives.
+function staleTrdMainLines(text, lang) {
+  const L = LANGS[lang];
+  const current = text.normalize('NFC').replace(/<details data-project-docs-history>[\s\S]*?<\/details>/g,
+    (archive) => archive.replace(/[^\n]/g, ''));
+  const lines = current.split('\n');
+  const stale = [];
+  lines.forEach((line, i) => {
+    if (!line.startsWith('- ') || L.tbdName.test(line)) return;
+    let latest;
+    for (let j = i + 1; j < lines.length && lines[j].startsWith('  - '); j++) {
+      const change = lines[j].match(L.change);
+      if (change && change[1] !== AI[lang].noLine) latest = change[2];
+    }
+    const value = line.replace(/^- (?:\*\*[^*]+:\*\* )?/, '').split(L.choiceEnd)[0];
+    if (latest && latest !== L.tbdToken && !value.includes(latest)) stale.push(i + 1);
+  });
+  return stale;
+}
+
+test('each example TRD main line contains its latest replacement value', () => {
+  const cases = {
+    en: {
+      change: (from, to) => `  - Changed 2026-11-02: ${from} → ${to}, because the owner chose it.`,
+      latest: 'Café', settled: '- TBD: the name. Decided when the owner chooses.',
+    },
+    ar: {
+      change: (from, to) => `  - تغيّر في 2026-11-02: من ${from} إلى ${to}، لأن المالك اختاره.`,
+      latest: 'أرز', settled: '- لم يُحسم بعد: الاسم. يُحسم عندما يختار المالك.',
+    },
+  };
+  for (const [lang, { change, latest, settled }] of Object.entries(cases)) {
+    const addition = change(AI[lang].noLine, 'A');
+    const chain = [change('A', 'B'), change('B', latest), addition].join('\n');
+    const stale = `- B.\n${chain}`;
+    assert.deepStrictEqual(staleTrdMainLines(stale, lang), [1], `${lang}: the main line still has an earlier value`);
+    assert.deepStrictEqual(staleTrdMainLines(`- ${latest.normalize('NFD')}.\n${chain}`, lang), [], `${lang}: latest replacement, after NFC`);
+    const exceptions = [`<details data-project-docs-history>\n${stale}\n</details>`, settled,
+      change(LANGS[lang].tbdToken, latest), '- B.', addition].join('\n');
+    assert.deepStrictEqual(staleTrdMainLines(exceptions, lang), [], `${lang}: archived, settled and added lines`);
+  }
+  const problems = PROJECTS.flatMap(({ folder, lang }) => {
+    const file = `${folder}/docs/trd.md`;
+    return staleTrdMainLines(read(file), lang).map((line) => `${file}:${line}`);
+  });
+  assert.deepStrictEqual(problems, [], 'these TRD main lines lack the latest replacement');
+});
+
 test('a settled TBD keeps its history and is no longer open, in both languages', () => {
   const sql = '```sql\nCREATE TABLE orders (id bigserial PRIMARY KEY);\n```';
   const cases = {
@@ -876,6 +924,41 @@ test('SKILL.md stays within the 173-line limit', () => {
 
 const skillText = (file) => readMarkdown(path.join(SKILL, file));
 const oneLine = (value) => value.replace(/\s+/g, ' ').trim();
+
+test('the written TRD main-line rule agrees across the skill, TRD guide and README', () => {
+  const locks = section(skillText('SKILL.md'), 'Locks: approved choices never vanish');
+  const skill = oneLine(locks.split('```markdown')[0]);
+  const trd = oneLine(section(skillText('references/trd.md'), 'The document').split('```markdown')[0]);
+  assert.match(skill, /^Approved lines are \*\*locked\*\*\. Only the person can change them\./i, 'SKILL.md: approval locks the line to changes by the person');
+  assert.match(trd, /\. Approved TRD lines are \*\*locked\*\*\. Only the person can change them\./i, 'trd.md: approval locks the line to changes by the person');
+  assert.match(skill, /\bIn the TRD, put the (?:current|new) (?:value|choice) on the main line/i);
+  assert.match(trd, /\bOnly the person can change them\. Put the (?:current|new) (?:value|choice) on the main line/i);
+  for (const [source, rule] of [['SKILL.md', skill], ['trd.md', trd]]) {
+    assert.match(rule, /main line(?: and keep|, keeping) any fixed label/i, `${source}: fixed labels stay`);
+    assert.match(rule, /\. Record the (?:old|previous) (?:value|choice) in a dated `Changed` line (?:underneath|below)/i, `${source}: dated history keeps the old value`);
+  }
+  assert.match(locks, /^- PostgreSQL, because .+\.\n  - Changed 2026-11-02: SQLite → PostgreSQL, because .+\.$/m);
+  const other = oneLine(locks.split('\n```\n')[1] || '');
+  assert.match(other, /^In other documents, including DESIGN\.md, keep the approved line/i);
+  assert.match(other, /approved line and add the dated `Changed` line under/i);
+  assert.match(skill, /\. Keep every earlier `Changed` line as written\./i, 'SKILL.md: preserve earlier changes');
+  assert.match(trd, /and keep earlier history as written\./i, 'trd.md: preserve earlier changes');
+  assert.match(other, /Except for ordinary Plan progress, raise the version after a change/i, 'SKILL.md: version increases except for Plan progress');
+  assert.match(other, /and return the approved document to `Draft` until it is approved again/i, 'SKILL.md: the change needs fresh approval');
+  const settling = oneLine(locks).split('**Settling a `TBD`')[1]?.split('**Reopening**')[0] || '';
+  assert.match(settling, /:\*\* keep the `TBD` line and add ` - Changed <date>: TBD → [^`]+` under it\./i, 'SKILL.md: keep the TBD and its settling change underneath');
+  assert.match(trd, /\. A settled `TBD` keeps its `TBD` line with the `Changed` line under it\./i, 'trd.md: keep the TBD and its settling change underneath');
+  // The LF/CRLF fixtures copy the skill, but have no repository documentation. At the release
+  // root the README is required: a missing file must fail the check just like a stale rule.
+  const root = path.join(__dirname, '..');
+  const readmeFile = path.join(root, 'README.md');
+  if (!fs.existsSync(readmeFile) && !fs.existsSync(path.join(root, 'docs', 'operations', 'release.md'))) return;
+  const readme = readMarkdown(readmeFile);
+  const item = oneLine(section(readme, 'How it works').match(/^5\. [^\n]*(?:\n   [^\n]+)*/m)?.[0] || '');
+  assert.match(item, /In the TRD, the (?:new|current) choice goes on the main line/i);
+  assert.match(item, /main line and the old choice goes in a dated `Changed` line below/i);
+  assert.match(item, /changed color keeps its old line with the `Changed` line under/i);
+});
 
 test('0.16.0: start asks one routing question, then asks clients for both intake answers together', () => {
   const skill = skillText('SKILL.md');
@@ -1597,9 +1680,16 @@ test('the Notes Digest example shows a product that uses AI, and its documents a
   for (const part of [limit, 'the wording of the summary', 'which lines of the notes it lists as actions and for whom', "it only prints them on the team lead's screen"]) {
     assert.ok(decides.includes(part), `the current answer keeps: ${part}`);
   }
-  const history = ai.split('\n').find((l) => l.includes(limit));
-  const archived = ai.replace(history, `<details data-project-docs-history>\n${history}\n</details>`);
-  assert.ok(!currentAiAnswer(archived, 'Decides alone', AI.en, L).includes(limit), 'caught: the limit moved into collapsed history');
+  const main = line('Decides alone');
+  assert.ok(main.includes(limit), 'the main Decides alone line itself states the limit');
+  const history = ai.split('\n').find((l) => L.changed.test(l) && l.includes(limit));
+  assert.ok(history, 'the dated change records the limit');
+  const oldMain = ai.replace(main, main.replace(`; ${limit}`, ''));
+  assert.ok(currentAiAnswer(oldMain, 'Decides alone', AI.en, L).includes(limit), 'the active change still supplies the limit');
+  const archived = oldMain.replace(history, `<details data-project-docs-history>\n${history}\n</details>`);
+  const withoutLimit = currentAiAnswer(archived, 'Decides alone', AI.en, L);
+  assert.ok(withoutLimit.includes('the wording of the summary'), 'the current answer is still present');
+  assert.ok(!withoutLimit.includes(limit), 'caught: the limit moved into collapsed history');
   assert.ok(aiProblems(ai.replace(line('Checked by'), '- **Checked by:** <the examples it must get right>'), AI.en, L).length > 0, 'caught: a template placeholder in a filled line');
   assert.deepStrictEqual(openTbds(trd, L), [], 'the per-digest cost is settled');
 
