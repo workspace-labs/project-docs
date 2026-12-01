@@ -1,6 +1,51 @@
 # How project-docs was tested
 
-**Version 0.19.5** · 495 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 on 2026-12-01. Each run had zero failures and zero skips.
+**Last verified 2026-12-01 · Version 0.20.0** · 517 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64, with zero failures and zero skips.
+
+## 0.20.0 — Developer Map (2026-12-01)
+
+- The starting checkout passed 495 tests on each Node version above. This version adds 22 tests.
+  The first 19 cover step selection and exact wait ranges, missing pieces, source refresh, checked
+  and unapproved stamps, the current system and data models, escaping, Arabic, fonts, deterministic
+  output and the example files. Twenty-eight deliberate changes in a temporary copy made those first
+  19 tests fail. Restoring the copy returned them to passing.
+- Fix 1 added three tests. Restoring the old figure and style files made both print-arrow tests fail.
+  Removing the synchronous print callback, measuring the screen chart for print, or allowing arrows
+  across sheets each made the print-geometry test fail. Restoring the old page-number labels made the
+  next-step link test fail. All three passed again after restoring the corrections.
+- The four example maps opened as standalone offline files in Chromium 159.0.8154.6 and WebKit 26.0
+  at 1440 × 900 and 390 × 844. The browser checks recorded zero external requests or horizontal
+  overflows. Both Cedar maps printed on three A4 portrait pages in Chromium. Notes Digest and
+  Study Timer each printed on two. Inspected all ten pages, including the English Cedar comparison
+  with the approved reference, and the Arabic direction, numbers and code names.
+- In Fix 1, headless Google Chrome for Testing 159.0.8154.6 printed both Cedar maps at 390 × 844,
+  the default window size with no size argument, 800 × 600 and 1440 × 900. Each language produced
+  three pixel-identical A4 pages across all four sizes. Each print had six system arrows and four
+  data arrows that reached their boxes and cleared the text. With JavaScript disabled in the same
+  browser at 390 × 844, both maps printed without graphical arrows and kept all four target links
+  as text. The next-step link reached page 3 in both Cedar maps and page 2 in Notes Digest and Study Timer.
+- A drawing taller than the printable area of one A4 page prints without graphical arrows. In either
+  layout, a Data drawing at least 650 CSS pixels tall keeps its target links as text and omits
+  graphical arrows.
+- A long synthetic project printed on 12 sheets. Its final introduction, long check, rule, column,
+  access and retention values remained visible in the output.
+- All four Drawing Sheets, all four Plan boards and the existing meeting form matched their 0.19.5
+  bytes after regeneration. The four Plan boards opened a card at both widths in offline Chromium
+  and printed to A4 with all steps. Pandoc 3.12.1 reported zero differences across 5,000 generated
+  Markdown texts with seed 1. The bundled font check passed.
+- `Manrope-Variable.ttf` is the official Manrope variable TTF, used at weights 500, 700 and 800.
+  Its bytes and accompanying licence came from the Google Fonts repository.
+  [Font](https://github.com/google/fonts/blob/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf),
+  [licence](https://github.com/google/fonts/blob/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/OFL.txt).
+- `IBMPlexMono-Regular.ttf` and `IBMPlexMono-Bold.ttf` are the official static TTFs at weights 400
+  and 700. Both use the accompanying SIL Open Font License from Google Fonts.
+  [Regular](https://github.com/google/fonts/blob/431022a4eeb0e1009ba0126f41353d8ca2375a2a/ofl/ibmplexmono/IBMPlexMono-Regular.ttf),
+  [bold](https://github.com/google/fonts/blob/431022a4eeb0e1009ba0126f41353d8ca2375a2a/ofl/ibmplexmono/IBMPlexMono-Bold.ttf),
+  [licence](https://github.com/google/fonts/blob/431022a4eeb0e1009ba0126f41353d8ca2375a2a/ofl/ibmplexmono/OFL.txt).
+  The two new licence files use LF line endings and retain the upstream wording. Arabic uses
+  the existing bundled Noto Naskh Arabic.
+- WebKit printing, physical devices and hardware printing were outside these checks. The Design
+  preview was covered by the test suite. Its manual check, packaging and release were outside this build.
 
 ## 0.19.5 — Current choices on the reader page (2026-12-01)
 

@@ -169,5 +169,5 @@ After Plan approval, name step 2. If a skill in the chain is missing, say so and
 | `references/meeting-form.md` | the client meeting form, its four stages and how its answers start the PRD |
 | `assets/preview/` | the Design preview page: shows 2 or 3 looks side by side, checks contrast, fonts inside |
 | `scripts/plan-page.js` · `scripts/meeting-page.js` | make the plan board (`docs/plan.html`, with `scripts/markdown-blocks.js`) and the printable, editable `docs/meeting-form.html` from their Markdown (Node.js, no packages) |
-| `scripts/read-page.js` | shows the developer's documents (TRD, Design, Data, Security, and the `AGENTS.md` block) on `docs/read.html`, with change notes as text. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
+| `scripts/read-page.js` · `scripts/developer-map.js` | make the Drawing Sheets (`docs/read.html`) and the A4 Developer Map (`docs/developer-map.html`), with Draft warnings on the map. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
 | `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, seven documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |

@@ -239,8 +239,7 @@ function drawSheets(sheets, edges, ctx) {
     + svg + '</div><figcaption>' + title + key + labelKey + '</figcaption></figure>';
 }
 
-function renderData(doc, ctx) {
-  const { ar, renderBlocks, box } = ctx;
+function readDataModel(doc, ctx) {
   const section = sectionNamed(doc, 'Sheets', 'الجداول');
   const links = sectionNamed(doc, 'How the sheets link', 'كيف ترتبط الجداول');
   const ready = sectionNamed(doc, 'Ready block', 'الكود الجاهز');
@@ -248,6 +247,12 @@ function renderData(doc, ctx) {
   const duplicated = [['Sheets', 'الجداول'], ['How the sheets link', 'كيف ترتبط الجداول'], ['Ready block', 'الكود الجاهز']]
     .some(names => doc.sections.filter(part => names.includes(part.title)).length > 1);
   const edges = certain([sheets && readEdges(sheets, links, ready, (doc.ar ? language.ar : language.en).tbd)], { conflict: duplicated });
+  return { section, sheets, edges };
+}
+
+function renderData(doc, ctx) {
+  const { ar, renderBlocks, box } = ctx;
+  const { section, sheets, edges } = readDataModel(doc, ctx);
   const figure = edges && drawSheets(sheets, edges, ctx);
   let extras = '';
   if (sheets) {
@@ -268,4 +273,4 @@ function renderData(doc, ctx) {
   });
   return { body: (figure || '') + content.join(''), extras };
 }
-module.exports = { renderData };
+module.exports = { readDataModel, renderData };

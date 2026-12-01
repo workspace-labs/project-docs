@@ -23,6 +23,7 @@ change it: a new record replaces it, and the old one names its successor.
 | [0016](0016-confirm-today-before-planning-a-change.md) | Confirm today before planning a change | Accepted | 2026-11-25 |
 | [0017](0017-read-the-documents-as-drawing-sheets.md) | Read the documents as Drawing Sheets | Superseded in part by 0018 | 2026-11-28 |
 | [0018](0018-show-the-current-choice-on-the-page.md) | Show the current choice on the page | Accepted | 2026-12-01 |
+| [0019](0019-draw-a-developer-map-from-the-project-documents.md) | Draw a developer map from the project's documents | Accepted | 2026-12-01 |
 
 0004–0007 record decisions already in the shipped skill. They were written down and accepted by the owner
 on 2026-11-04.

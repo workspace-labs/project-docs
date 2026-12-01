@@ -201,7 +201,7 @@ const listItemsIn = (item, out = []) => { // every list item inside this one, in
 // The plan, from the top-level blocks of its Markdown: the title, the one Steps section, a "### Step N: …"
 // heading per step, the step's fields (list items that begin with **Label:**), and the change entries
 // (list items that begin with "Changed <date>:"), each filed under the field it sits in.
-function readPlan(top) {
+function readPlan(top, { asWritten = false } = {}) {
   const h1 = top.find((b) => b.t === 'heading' && b.level === 1);
   const lang = h1 && LANGS.ar.title.test(h1.text) ? 'ar' : 'en';
   const L = LANGS[lang];
@@ -241,7 +241,7 @@ function readPlan(top) {
         if (seen.has(key)) throw new Error(`${where}: more than one ${label} line (keep one current line; history goes under it)`);
         seen.add(key);
         under = key;
-        if (key !== 'status') s[key] = value(label).replace(/`/g, '');
+        if (key !== 'status') s[key] = asWritten ? value(label) : value(label).replace(/`/g, '');
         else if (lines.length > 1) throw new Error(`${where}: the ${label} must be on one line, exactly one of: ${L.statusForms}`);
         else status = value(label);
       }
@@ -267,7 +267,7 @@ function readPlan(top) {
       // The check holds both check changes and settled-wait history. Entries anywhere else stay neutral.
       const field = it === item ? null : under;
       const kind = field === 'check' ? kindOf(c, L) : 'unclear';
-      s.changes.push({ ...c, under: field, kind });
+      s.changes.push({ ...c, under: field, kind, ...(asWritten ? { text } : {}) });
     }
   };
 
@@ -290,6 +290,7 @@ function readPlan(top) {
 }
 
 const parse = (text) => readPlan(blocks(String(text).normalize('NFC')).kids);
+const parseAsWritten = (text) => readPlan(blocks(String(text)).kids, { asWritten: true });
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -484,7 +485,7 @@ function render({ lang, title, steps }) {
     + `${hereBar}<div class="cols">${cols}</div><footer>${esc(U.footer)}</footer></div><div class="pops">${pops}</div><script>${JS}</script></body></html>\n`;
 }
 
-module.exports = { parse, render, readPlan };
+module.exports = { parse, parseAsWritten, render, readPlan };
 
 if (require.main === module) {
   const [src, out] = process.argv.slice(2);

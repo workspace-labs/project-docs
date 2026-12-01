@@ -86,11 +86,15 @@ if (require.main === module) {
   const previewDir = path.join(__dirname, '..', 'skills', 'project-docs', 'assets', 'preview');
   const file = path.join(previewDir, 'preview.css');
   const css = fs.readFileSync(file, 'utf8'), updated = updateCss(css, previewDir);
+  const { fontDir, fontGroups } = require('../skills/project-docs/scripts/developer-map-style');
+  for (const group of fontGroups) {
+    for (const [name] of group.faces) codepoints(fs.readFileSync(path.join(fontDir, name)));
+  }
   if (process.argv.includes('--check')) {
     if (css !== updated) {
       console.error('Bundled font ranges are stale. Run node tools/font-ranges.js.');
       process.exitCode = 1;
-    } else console.log('Bundled font ranges match every TTF.');
+    } else console.log('Preview ranges match the TTFs. Developer Map fonts have valid Unicode coverage.');
   } else {
     fs.writeFileSync(file, updated);
     console.log('Updated bundled font ranges in preview.css.');

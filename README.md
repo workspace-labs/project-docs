@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan and reader pages. **Nothing to insta
 documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.19.5** · 495 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.20.0** · 517 tests (22 new in this version) · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -82,6 +82,8 @@ or open choice belongs. Open `docs/read.html` to read the developer's documents 
 tables and open decisions drawn from the current fields. A change note appears beside its item as written. After Plan approval, the skill offers to fill the
 agent rules in `AGENTS.md` with approved commands, coding conventions, design values and protection
 rules. It asks before editing that file or adding its import to `CLAUDE.md`.
+
+Run `node scripts/developer-map.js <project folder>` from the skill folder to make `docs/developer-map.html` for A4 printing, with each source document's stamp and a warning for Drafts.
 
 If the [frameflow](https://github.com/workspace-labs/frameflow) skill is installed, project-docs offers it
 once between the TRD and the look, to draw the app's screens as a storyboard.

@@ -181,11 +181,15 @@ function readDoc(source, id, file) {
   const ar = language.ar.stamp.test(stamp) || (!language.en.stamp.test(stamp) && /[\u0600-\u06ff]/.test(typeName));
   const L = language[ar ? 'ar' : 'en'];
   let version = '';
+  let sourceStamp = '';
   if (title) {
     const q = nodes[h + 1];
     const p = q?.kids?.[0];
     if (q?.t === 'quote' && q.line === nodes[h].endLine + 1 && q.kids.length === 1 &&
-        p.t === 'para' && p.lines.length === 1 && L.stamp.test(p.lines[0])) version = p.lines[0];
+        p.t === 'para' && p.lines.length === 1) {
+      sourceStamp = p.lines[0];
+      if (L.stamp.test(sourceStamp)) version = sourceStamp;
+    }
     nodes.splice(h, version ? 2 : 1);
   }
   const sections = [];
@@ -196,7 +200,7 @@ function readDoc(source, id, file) {
       sections.at(-1).blocks.push(b);
     }
   }
-  const doc = {id, file, title, version, source, sections, ar};
+  const doc = {id, file, title, version, sourceStamp, source, sections, ar};
   if (id === 'trd') doc.trd = trdSections(doc);
   doc.openItems = decisions(nodes, L, doc.trd?.sections.states);
   return doc;

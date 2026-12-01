@@ -45,6 +45,8 @@
 - An optional closing handoff carries approved documents, current decisions, open choices and existing
   Plan checks to a separately authorized builder. Applicable engineering tasks/evidence belong in the
   current Plan; this adds no required document or approval round for unchanged decisions.
+- The offline Developer Map can be printed to A4. It draws the system, data and next Plan step from the
+  project's documents, shows their stamps, and warns the developer when a source is unapproved.
 - **Asks first.** For planning documents, ask click questions in small rounds of 2–3 and read the answers
   back. Write the draft after "yes, that's it".
 - **Approval.** The client approver named in **Who decides** approves the PRD, proposed success checks
