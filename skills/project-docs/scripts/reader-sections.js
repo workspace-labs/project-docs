@@ -1,6 +1,7 @@
 'use strict';
 
-const { providerTermsQuestion } = require('./reader-language');
+const { inlineText } = require('./reader-inline');
+const { language, decisionTrigger, providerTermsQuestion } = require('./reader-language');
 const { renderData } = require('./reader-data');
 const { renderDesign } = require('./reader-design');
 const { securityFigure } = require('./reader-security-figure');
@@ -110,8 +111,13 @@ function renderSecurity(doc, ctx) {
     }
   }
   if (services && services.blocks.length && services.blocks.every(b => b.t === 'item')) {
-    const terms = new Set(doc.openItems.filter(item => providerTermsQuestion.test(item.what)).map(item => item.line));
-    const entries = services.blocks.filter(item => !terms.has(item.line)).map(itemText);
+    const { tbd } = doc.ar ? language.ar : language.en;
+    // A provider's terms question never adds a service, even after it is closed.
+    const entries = services.blocks.map(itemText).filter(line => {
+      if (!tbd.test(line)) return true;
+      const question = inlineText(line).replace(tbd, '').split(decisionTrigger, 1)[0];
+      return !providerTermsQuestion.test(question);
+    });
     const none = /^(?:\*\*)?(None|لا شيء|لا ينطبق)(?:[.:]|$)/;
     if (entries.every(Boolean)) counts.push([ctx.ar ? 'الخدمات الخارجية' : 'Outside services', entries.filter(s => !none.test(s)).length]);
   }

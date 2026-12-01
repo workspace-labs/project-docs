@@ -107,6 +107,15 @@ Use the approved TRD's devices for the **Devices** line. For a touch tablet app,
 write the touch requirement there. Apply the keyboard rule wherever a keyboard is used.
 Write the ready values in CSS. For a native app, the builder converts them to the platform's values.
 
+When the person changes an approved choice, put the current value on its main line or table row. Keep any fixed label.
+For a list or labelled line, put the dated `Changed` line underneath. For a table, leave one blank line after
+the whole table and add the notes there as top-level list items in date order. Never put them between rows.
+Name the row in the old value. Update matching **Ready values** too. Keep history outside the code block.
+
+`- Changed 2026-12-01: Main color #1F6B4A → #0B4F9E, because the clinic has a new logo.`
+
+`- تغيّر في 2026-12-01: من اللون الرئيسي #1F6B4A إلى #0B4F9E، لأن للعيادة شعارًا جديدًا.`
+
 ````markdown
 # DESIGN.md: <Project name>
 > v1 · Draft

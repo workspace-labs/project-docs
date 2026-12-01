@@ -2,7 +2,7 @@
 // The block reader keeps code, literal HTML, table cells and decision history in source order.
 const { blocks } = require('./markdown-blocks.js');
 const { trdSections } = require('./reader-trd-model');
-const { isChange } = require('./reader-change');
+const { isChange, isTbdOpen } = require('./reader-change');
 const { language, decisionTrigger } = require('./reader-language');
 
 const {esc, inline, inlineText} = require('./reader-inline.js');
@@ -151,14 +151,16 @@ function decisions(nodes, L, technology) {
       const p = b.kids[0];
       if (p?.t === 'para' && isChange(p.lines[0])) continue;
       const pending = technology?.get(b)?.pending;
-      if (p?.t === 'para' && L.tbd.test(p.lines[0])) {
-        // Keep the panel's complete text independent of the fields used by diagrams and counts.
+      const named = p?.t === 'para' && L.tbd.test(p.lines[0]);
+      const open = (named || pending) && isTbdOpen(b);
+      if (open && named) {
+        // Keep the panel's full text independent of the fields used by diagrams.
         const text = inlineText(p.lines.join(' ')).replace(L.tbd, '');
         const boundary = decisionTrigger.exec(text);
         const what = boundary ? text.slice(0, boundary.index) : text.replace(/\.$/u, '');
         const when = boundary ? text.slice(boundary.index + boundary[0].length) : '';
         found.push({text, what, when, line: b.line, open: true});
-      } else if (pending) {
+      } else if (open) {
         found.push({...pending, text: inlineText(p.lines.join(' '))});
       }
       visit(b.kids);

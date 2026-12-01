@@ -8,7 +8,7 @@ change it: a new record replaces it, and the old one names its successor.
 | [0001](0001-one-skill-with-a-file-per-document.md) | One skill, with a file per document | Accepted | 2026-10-08 |
 | [0002](0002-documents-live-in-docs-and-the-prd-is-the-scope.md) | The documents live in `docs/`, and the PRD is the scope | Accepted | 2026-10-08 |
 | [0003](0003-an-html-preview-page-shows-the-looks.md) | An HTML preview page shows the looks | Accepted | 2026-10-08 |
-| [0004](0004-approved-choices-keep-their-history.md) | Approved choices keep their history | Superseded in part by 0017 | 2026-11-04 |
+| [0004](0004-approved-choices-keep-their-history.md) | Approved choices keep their history | Superseded in part by 0017 and 0018 | 2026-11-04 |
 | [0005](0005-a-waiting-step-names-the-open-choice-exactly.md) | A waiting step names the open choice exactly | Accepted | 2026-11-04 |
 | [0006](0006-the-ai-never-picks-the-technology.md) | The AI never picks the technology | Accepted | 2026-11-04 |
 | [0007](0007-security-protections-are-written-not-asked.md) | Security protections are written, not asked | Accepted | 2026-11-04 |
@@ -21,7 +21,8 @@ change it: a new record replaces it, and the old one names its successor.
 | [0014](0014-keep-a-maintenance-record-after-handover.md) | Keep a maintenance record after handover | Accepted | 2026-11-23 |
 | [0015](0015-check-what-the-builder-still-needs.md) | Check what the builder still needs | Accepted | 2026-11-25 |
 | [0016](0016-confirm-today-before-planning-a-change.md) | Confirm today before planning a change | Accepted | 2026-11-25 |
-| [0017](0017-read-the-documents-as-drawing-sheets.md) | Read the documents as Drawing Sheets | Accepted | 2026-11-28 |
+| [0017](0017-read-the-documents-as-drawing-sheets.md) | Read the documents as Drawing Sheets | Superseded in part by 0018 | 2026-11-28 |
+| [0018](0018-show-the-current-choice-on-the-page.md) | Show the current choice on the page | Accepted | 2026-12-01 |
 
 0004–0007 record decisions already in the shipped skill. They were written down and accepted by the owner
 on 2026-11-04.

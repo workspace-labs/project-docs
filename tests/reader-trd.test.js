@@ -137,7 +137,7 @@ test('an explicitly unpriced service has a named stripe even when the total only
 
 test('the Notes Digest Model value and its reason occupy their own cells', () => {
   const { body } = fixture('notes-digest');
-  assert.match(body, /AI part<small[^>]*>Model<\/small><\/th><td>Quill 2 from Harborline,[^<]*<\/td><td>because the team lead already has an account there/);
+  assert.match(body, /AI part<small[^>]*><strong>Model:<\/strong><\/small><\/th><td>Quill 2 from Harborline,[^<]*<\/td><td>because the team lead already has an account there/);
 });
 
 test('two deployment candidates leave the choice open whichever bullet comes first', () => {
@@ -339,4 +339,76 @@ for (const ar of [false, true]) {
       }
     });
   }
+}
+
+for (const [title, section, host, hosting, labels, because] of [
+  ['TRD: Test', 'AI part', 'Where it lives', 'Clinic server, because staff maintain it.',
+    ['Model', 'Decides alone', 'A person approves', 'When it is wrong', 'Checked by'], ', because it fits.'],
+  ['المواصفات التقنية: اختبار', 'جزء الذكاء الاصطناعي', 'أين يعمل', 'خادم العيادة، لأن الموظفين يديرونه.',
+    ['النموذج', 'يقرر وحده', 'يعتمده إنسان', 'عند الخطأ', 'يُفحص بـ'], '، لأنه مناسب.'],
+]) {
+  const { readDoc, esc } = require('../skills/project-docs/scripts/reader-markdown');
+  const { render } = require('../skills/project-docs/scripts/read-page');
+  const value = '**two** *one* `x` <b>&';
+  const model = '- **' + labels[0] + ':**  ' + value + because;
+  function page(source) {
+    const doc = readDoc('# ' + title + '\n' + source, 'trd', 'trd.md');
+    return render({docs:[doc]}).split('<div class="print-sheet">');
+  }
+
+  test(section + ' formats its fixed labels and preserves literal values and unknown labels', () => {
+    const fields = [model, ...labels.slice(1).map(label => '- **' + label + ':**  ' + value)];
+    fields.push('- **Other:** ' + value, '  - Changed 2026-12-01: **Checked by:** → ' + value + ', because we checked.');
+    const [screen, paper] = page('## ' + section + '\n' + fields.join('\n'));
+    for (const label of labels.slice(1)) {
+      assert.ok(screen.includes('<p><strong>' + label + ':</strong>  ' + esc(value) + '</p>'), label);
+    }
+    assert.ok(screen.includes('<strong>' + labels[0] + ':</strong></small></th><td>' + esc(value) + '</td>'));
+    assert.ok(screen.includes('<p>**Other:** ' + esc(value) + '</p>'));
+    assert.ok(screen.includes('<p class="change">Changed 2026-12-01: **Checked by:** → ' + esc(value)));
+    assert.ok(paper.includes('<td>' + esc(value) + '</td>'), 'the printed model value stays literal');
+    for (const label of labels) assert.ok(!paper.includes('**' + label + ':**'), label);
+    const [first] = page('## ' + section + '\n- **' + labels[1] + ':** ' + value);
+    assert.ok(first.includes('<td><strong>' + labels[1] + ':</strong></td><td>' + esc(value) + '</td>'));
+  });
+
+  for (const [prefix, choice] of [
+    ['**Other:**', 'Other'],
+    ['**Other**:', 'Other'],
+    ['**' + labels[1] + '**:', labels[1]],
+    [labels[1] + ':', labels[1]],
+  ]) {
+    test(section + ' preserves the 0.19.4 Choice cell for ' + prefix, () => {
+      const [screen, paper] = page('## ' + section + '\n- ' + prefix + ' ' + value);
+      const cells = '<td>' + choice + '</td><td>' + esc(value) + '</td>';
+      assert.ok(screen.includes(cells), cells);
+      assert.ok(paper.includes(cells), cells);
+    });
+
+    test(section + ' preserves the 0.19.4 detail after Model for ' + prefix, () => {
+      const [screen] = page('## ' + section + '\n' + model + '\n- ' + prefix + ' ' + value);
+      const paragraph = '<p>' + prefix + ' ' + esc(value) + '</p>';
+      assert.ok(screen.includes(paragraph), paragraph);
+    });
+  }
+
+  for (const prefix of [labels[0] + ':', '**' + labels[0] + '**:']) {
+    test(section + ' preserves the 0.19.4 selected Model label for ' + prefix, () => {
+      const [screen] = page('## ' + section + '\n- ' + prefix + ' ' + value + because);
+      const cells = '<small class="trd-field">' + labels[0] + '</small></th><td>' + esc(value) + '</td>';
+      assert.ok(screen.includes(cells), cells);
+    });
+  }
+
+  test(section + ' protects the literal exact label in a hosting detail', () => {
+    const [screen] = page('## ' + host + '\n- ' + hosting + '\n- **' + labels[1] + ':** ' + value);
+    const paragraph = '<p>**' + labels[1] + ':** ' + esc(value) + '</p>';
+    assert.ok(screen.includes(paragraph), paragraph);
+  });
+
+  test(section + ' keeps ordinary inline rendering in a second section with the same heading', () => {
+    const [screen] = page('## ' + section + '\n' + model + '\n## ' + section + '\n- **Other**: `example`');
+    const paragraph = '<p><strong>Other</strong>: <code>example</code></p>';
+    assert.ok(screen.includes(paragraph), paragraph);
+  });
 }

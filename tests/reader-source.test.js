@@ -45,10 +45,35 @@ function historyMask(html, value) {
     .replaceAll('<span class="note-text">' + escaped + '</span>', '<span class="note-text">{history}</span>');
 }
 
-test('History check: editing each source history line changes only the complete displayed note', () => {
+// The one settled cost in the examples has six state-dependent differences when
+// reopened. Spell them out so every other byte of its sheet remains covered.
+function reopenDigestCost(page, field) {
+  const [what, when] = field.slice('- TBD: '.length).split('. Decided when ');
+  const changes = [
+    ['<span class="open-count">0</span>', '<span class="open-count">1</span>', 1],
+    ['<dt>Open items</dt><dd>0</dd>', '<dt>Open items</dt><dd>1</dd>', 2],
+    ['</ul><ul><li><p>Quill 2,', '</ul><div class="trd-unknown"><i></i><span>Price still open · '
+      + what + '</span></div><ul><li><p>Quill 2,', 1],
+    ['<h2>Still to decide</h2><p>No open items</p>', '<h2>Still to decide</h2><ul><li><b>'
+      + what + '.</b> <span>Decided when ' + when + '</span></li></ul>', 1],
+    ['</section></aside></div></div><footer>', '</section><section class="print-card"><h3>Still to decide</h3>'
+      + '<ol></ol><small class="print-more" dir="ltr">1 more in the source</small></section></aside></div></div><footer>', 1],
+  ];
+  return page.replace(/<article class="sheet"[^>]* id="trd"[^]*?<\/article>/u, sheet => {
+    for (const [old, next, count] of changes) {
+      assert.equal(sheet.split(old).length - 1, count, old);
+      sheet = sheet.replaceAll(old, next);
+    }
+    return sheet;
+  });
+}
+
+test('History check: editing each note changes only its full text and the explicit TBD state', () => {
   const variants = [
-    'Changed 2026-11-29: TBD → "Cloud & backup", because the price is < 12 USD.',
-    'تغيّر في اجتماع اليوم: **مسودة**، من بند إلى آخر؟ `نسخة`.',
+    ['Changed 2026-11-29: TBD → "Cloud & backup", because the price is < 12 USD.', true],
+    ['تغيّر في اجتماع اليوم: **مسودة**، من بند إلى آخر؟ `نسخة`.', false],
+    ['تغيّر في 2026-12-01: من لم يُحسم بعد إلى خدمة جديدة، لأن المالك وافق.', true],
+    ['Changed 2026-12-01: "<Cloud>" → TBD, because Pat asked.', false],
   ];
   let checked = 0;
   for (const project of projects) {
@@ -58,7 +83,7 @@ test('History check: editing each source history line changes only the complete 
       for (const [j, line] of lines.entries()) {
         const history = /^(\s*(?:[-+*] )?)((?:Changed |تغيّر في ).*)$/u.exec(line);
         if (!history) continue;
-        for (const replacement of variants) {
+        for (const [replacement, settles] of variants) {
           const updated = lines.slice();
           updated[j] = history[1] + replacement;
           const docs = project.docs.slice();
@@ -71,12 +96,15 @@ test('History check: editing each source history line changes only the complete 
             continue;
           }
           const article = result.split(' id="' + doc.id + '" lang=')[1].split('</article>')[0];
-          const [screen, paper] = article.split('<div class="print-sheet">');
+          const [screen] = article.split('<div class="print-sheet">');
           assert.ok(historyMask(screen, replacement) !== screen, location + ' missing whole note on screen');
           // Only one line was edited, including when two entries use the same wording.
           const masked = historyMask(original, history[2]);
           const newPage = historyMask(historyMask(result, replacement), history[2]);
-          assert.ok(newPage === masked, location + ' changed outside the history text');
+          const digestCost = project.name === 'notes-digest' && doc.id === 'trd'
+            && lines[j - 1]?.startsWith('- TBD: the cost of printing one complete digest.');
+          const expected = digestCost && !settles ? reopenDigestCost(masked, lines[j - 1]) : masked;
+          assert.ok(newPage === expected, location + ' unexpected change outside the history text');
         }
         checked++;
       }

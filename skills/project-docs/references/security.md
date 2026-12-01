@@ -101,6 +101,7 @@ needed. A fully offline tool with no saved data keeps its short **None** lines.
 Write exactly these headings, in this order. Under **Personal data**, name every 🔒 and 🔐 column from the
 Data document as `sheet.column`. A heading with nothing under it says so in one line ("None: it saves
 nothing.").
+When the person changes an approved choice, keep its fixed label and put the current value on the main line with its dated `Changed` line underneath.
 
 ```markdown
 # Security: <Project name>

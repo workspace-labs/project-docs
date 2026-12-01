@@ -105,17 +105,17 @@ The line right under each document's title is its stamp, `> v1 · Draft` at firs
 
 ## Locks: approved choices never vanish
 
-Approved lines are **locked**. Only the person can change them. In the TRD, put the current value on the
-main line and keep any fixed label (such as `**Speed:**`). Record the old value in a dated `Changed` line
-underneath. Keep every earlier `Changed` line as written. For example, when the database changes:
-```markdown
+Approved lines are **locked**. Only the person can change them. In the TRD, DESIGN.md, Data and Security, put
+the current value on the main line or table row and keep any fixed label. For lists and labelled lines, record
+the old value in a dated `Changed` line underneath. Keep every earlier `Changed` line as written. For example:
 - PostgreSQL, because several clinics now share one database.
   - Changed 2026-11-02: SQLite → PostgreSQL, because several clinics now share one database.
-```
-In other documents, including DESIGN.md, keep the approved line and add the dated `Changed` line under it.
-Plan status lines and generated Data ready blocks follow their references. Except for ordinary Plan progress,
-raise the version after a change and return the approved document to `Draft` until it is approved again.
-A document that has **never been approved** has nothing locked yet: just edit it.
+
+After the whole table, leave one blank line and add dated `Changed` notes as top-level list items in date order.
+Never put notes between rows. Name the row in the old value. Update matching Design **Ready values**. Keep
+history outside the code. PRD and Handover keep the approved line with its dated `Changed` line underneath. Plan
+and the Data Ready block follow their references. After a change, except for ordinary Plan progress, raise the
+version and return to `Draft` for fresh approval. If a document has **never been approved**, just edit it.
 
 **Settling a `TBD` in an approved document is a change too:** keep the `TBD` line and add
 `  - Changed <date>: TBD → <the choice>, because <reason>.` under it. Then update what waited for it: Data's

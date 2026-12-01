@@ -1,6 +1,7 @@
 # 0017. Read the documents as Drawing Sheets
 
-- Status: Accepted (by the owner, 2026-11-29)
+- Status: Superseded in part by [0018](0018-show-the-current-choice-on-the-page.md) (the reader may read direct
+  change notes only to decide whether a `TBD` is open). Originally accepted by the owner on 2026-11-29
 - Date: 2026-11-28
 
 ## Context

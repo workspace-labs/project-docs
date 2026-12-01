@@ -49,9 +49,16 @@ for (const name of ['cedar-clinic','cedar-clinic-ar','notes-digest','study-timer
       for (const [word,count] of words(source)) {
         assert.ok((shown.get(word) || 0) >= count, doc.file + ' lost ' + word);
       }
-      // The Notes Digest cost field still says TBD even though its note names a price.
-      const count = name.startsWith('cedar') ? ({trd:3, security:3, handover:1}[doc.id] || 0)
-        : Number(name === 'notes-digest' && doc.id === 'trd');
+      // Notes Digest keeps the settled TBD and price note in full in the cost section.
+      const count = name.startsWith('cedar') ? ({trd:3, security:3, handover:1}[doc.id] || 0) : 0;
+      if (name === 'notes-digest' && doc.id === 'trd') {
+        const [line, note] = doc.source.match(/^- TBD:.+\n  - Changed .+$/mu)[0].split('\n');
+        const cost = screen.split('>Running cost</h2>')[1].split('</section>')[0];
+        assert.ok(cost.replace(/<[^>]+>/gu, '').includes(line.slice(2)));
+        assert.ok(cost.includes(note.trim().slice(2)));
+        const decisions = screen.split('class="decision-list">')[1].split('</section>')[0];
+        assert.ok(!decisions.includes('the cost of printing one complete digest'));
+      }
       if (doc.id !== 'agents') assert.ok(sheet.includes('<span class="open-count">' + count + '</span>'));
       for (const d of docs.filter(d => d !== doc)) assert.ok(sheet.includes('href="#' + d.id + '"'));
     });

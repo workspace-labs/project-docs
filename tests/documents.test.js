@@ -531,26 +531,35 @@ for (const { folder, lang, showcase, staffProviderIdentity, network = false, aud
 }
 
 // Report the source lines whose current value only appears in history. Keep line numbers through archives.
-function staleTrdMainLines(text, lang) {
+function staleMainLines(text, lang, reference = 'trd.md') {
   const L = LANGS[lang];
   const current = text.normalize('NFC').replace(/<details data-project-docs-history>[\s\S]*?<\/details>/g,
     (archive) => archive.replace(/[^\n]/g, ''));
   const lines = current.split('\n');
   const stale = [];
+  let heading;
   lines.forEach((line, i) => {
-    if (!line.startsWith('- ') || L.tbdName.test(line)) return;
+    if (line.startsWith('## ')) heading = line.slice(3);
+    if (reference === 'design.md' && heading === L.s.ready) return;
+    if (reference === 'data.md' && heading === L.s.readyBlock) return;
+    if (!line.startsWith('- ') || line.startsWith(`- ${L.changedWord}`)) return;
+    if (L.tbdName.test(line) || line.startsWith(`- **${L.tbdToken}:`)) return;
     let latest;
     for (let j = i + 1; j < lines.length && lines[j].startsWith('  - '); j++) {
       const change = lines[j].match(L.change);
       if (change && change[1] !== AI[lang].noLine) latest = change[2];
     }
-    const value = line.replace(/^- (?:\*\*[^*]+:\*\* )?/, '').split(L.choiceEnd)[0];
+    // A TRD technology choice ends before its reason. The other documents use ordinary sentences.
+    // Security names services in the label itself. Other labelled fields keep their fixed label.
+    const serviceName = reference === 'security.md' && ['Outside services', 'الخدمات الخارجية'].includes(heading);
+    const field = serviceName ? line.slice(2) : line.replace(/^- (?:\*\*[^*]+:\*\* )?/, '');
+    const value = reference === 'trd.md' ? field.split(L.choiceEnd)[0] : field;
     if (latest && latest !== L.tbdToken && !value.includes(latest)) stale.push(i + 1);
   });
   return stale;
 }
 
-test('each example TRD main line contains its latest replacement value', () => {
+test('each example reader document keeps its latest replacement on the main line', () => {
   const cases = {
     en: {
       change: (from, to) => `  - Changed 2026-11-02: ${from} → ${to}, because the owner chose it.`,
@@ -565,17 +574,46 @@ test('each example TRD main line contains its latest replacement value', () => {
     const addition = change(AI[lang].noLine, 'A');
     const chain = [change('A', 'B'), change('B', latest), addition].join('\n');
     const stale = `- B.\n${chain}`;
-    assert.deepStrictEqual(staleTrdMainLines(stale, lang), [1], `${lang}: the main line still has an earlier value`);
-    assert.deepStrictEqual(staleTrdMainLines(`- ${latest.normalize('NFD')}.\n${chain}`, lang), [], `${lang}: latest replacement, after NFC`);
+    assert.deepStrictEqual(staleMainLines(stale, lang), [1], `${lang}: the main line still has an earlier value`);
+    assert.deepStrictEqual(staleMainLines(`- ${latest.normalize('NFD')}.\n${chain}`, lang), [], `${lang}: latest replacement, after NFC`);
     const exceptions = [`<details data-project-docs-history>\n${stale}\n</details>`, settled,
       change(LANGS[lang].tbdToken, latest), '- B.', addition].join('\n');
-    assert.deepStrictEqual(staleTrdMainLines(exceptions, lang), [], `${lang}: archived, settled and added lines`);
+    assert.deepStrictEqual(staleMainLines(exceptions, lang), [], `${lang}: archived, settled and added lines`);
+    const fields = lang === 'en'
+      ? [['design.md', '**Corners:**', '8 px', '12 px'], ['data.md', '**Removal:**', 'monthly', 'weekly'],
+        ['security.md', '**Front desk staff** sign in with', 'a code', 'a passkey']]
+      : [['design.md', '**الزوايا:**', '8 بكسل', '12 بكسل'], ['data.md', '**الحذف:**', 'شهريًا', 'أسبوعيًا'],
+        ['security.md', '**موظفو الاستقبال** يدخلون باستخدام', 'رمز', 'مفتاح مرور']];
+    for (const [doc, label, old, next] of fields) {
+      const note = change(old, next);
+      const outdated = `- ${label} ${old}.\n${note}`;
+      assert.deepStrictEqual(staleMainLines(outdated, lang, doc), [1], `${doc} (${lang}): outdated list line`);
+      assert.deepStrictEqual(staleMainLines(`- ${label} ${next}.\n${note}`, lang, doc), [], `${doc} (${lang}): current list line`);
+      const sentence = `- ${label} ${old}${LANGS[lang].choiceEnd} ${next}.\n${note}`;
+      assert.deepStrictEqual(staleMainLines(sentence, lang, doc), [], 'the whole sentence is the written field');
+      const table = `| A | B |\n|---|---|\n| x | ${old} |\n\n${note.trim()}`;
+      assert.deepStrictEqual(staleMainLines(table, lang, doc), [], 'standalone table notes have no parent list line');
+      if (doc !== 'security.md') {
+        const ready = doc === 'data.md' ? LANGS[lang].s.readyBlock : LANGS[lang].s.ready;
+        assert.deepStrictEqual(staleMainLines(`## ${ready}\n${outdated}`, lang, doc), [], 'ready code has its own rules');
+      } else {
+        const service = `- **${LANGS[lang].tbdToken}: A.** B.\n${change(LANGS[lang].tbdToken, next)}`;
+        assert.deepStrictEqual(staleMainLines(service, lang, doc), [], 'a settled Security placeholder keeps its main line');
+        const title = lang === 'en' ? 'Outside services' : 'الخدمات الخارجية';
+        const renamed = `## ${title}\n- **${next}:** A.\n${note}`;
+        assert.deepStrictEqual(staleMainLines(renamed, lang, doc), [], 'Security may name a service in its label');
+      }
+    }
   }
-  const problems = PROJECTS.flatMap(({ folder, lang }) => {
-    const file = `${folder}/docs/trd.md`;
-    return staleTrdMainLines(read(file), lang).map((line) => `${file}:${line}`);
-  });
-  assert.deepStrictEqual(problems, [], 'these TRD main lines lack the latest replacement');
+  const problems = [];
+  for (const doc of DOCUMENTS.filter(d => ['trd.md', 'design.md', 'data.md', 'security.md'].includes(d.reference))) {
+    for (const lang of ['en', 'ar']) {
+      for (const file of doc[lang]) {
+        for (const line of staleMainLines(read(file), lang, doc.reference)) problems.push(`${file}:${line}`);
+      }
+    }
+  }
+  assert.deepStrictEqual(problems, [], 'these example main lines lack the latest replacement');
 });
 
 test('a settled TBD keeps its history and is no longer open, in both languages', () => {
@@ -925,29 +963,45 @@ test('SKILL.md stays within the 173-line limit', () => {
 const skillText = (file) => readMarkdown(path.join(SKILL, file));
 const oneLine = (value) => value.replace(/\s+/g, ' ').trim();
 
-test('the written TRD main-line rule agrees across the skill, TRD guide and README', () => {
+test('Locks introduces the PostgreSQL lines as an example', () => {
   const locks = section(skillText('SKILL.md'), 'Locks: approved choices never vanish');
-  const skill = oneLine(locks.split('```markdown')[0]);
-  const trd = oneLine(section(skillText('references/trd.md'), 'The document').split('```markdown')[0]);
-  assert.match(skill, /^Approved lines are \*\*locked\*\*\. Only the person can change them\./i, 'SKILL.md: approval locks the line to changes by the person');
-  assert.match(trd, /\. Approved TRD lines are \*\*locked\*\*\. Only the person can change them\./i, 'trd.md: approval locks the line to changes by the person');
-  assert.match(skill, /\bIn the TRD, put the (?:current|new) (?:value|choice) on the main line/i);
-  assert.match(trd, /\bOnly the person can change them\. Put the (?:current|new) (?:value|choice) on the main line/i);
-  for (const [source, rule] of [['SKILL.md', skill], ['trd.md', trd]]) {
-    assert.match(rule, /main line(?: and keep|, keeping) any fixed label/i, `${source}: fixed labels stay`);
-    assert.match(rule, /\. Record the (?:old|previous) (?:value|choice) in a dated `Changed` line (?:underneath|below)/i, `${source}: dated history keeps the old value`);
-  }
+  assert.match(locks, /For example:\n- PostgreSQL, because /);
+});
+
+test('the four reader documents, locks and public instructions agree on changed choices', () => {
+  const locks = section(skillText('SKILL.md'), 'Locks: approved choices never vanish');
+  const skill = oneLine(locks.split('**Settling a `TBD`')[0]);
+  const rule = (doc) => oneLine(section(skillText('references/' + doc + '.md'), 'The document').split(/`{3,4}markdown/)[0]);
+  const trd = rule('trd');
+  assert.match(skill, /^Approved lines are \*\*locked\*\*\. Only the person can change them\./i);
+  assert.match(skill, /\. In the TRD, DESIGN\.md, Data and Security, put the current value on the main line or table row and keep any fixed label\./);
+  assert.match(skill, /For lists and labelled lines, record the old value in a dated `Changed` line underneath\./);
+  assert.match(skill, /\. Keep every earlier `Changed` line as written\./);
   assert.match(locks, /^- PostgreSQL, because .+\.\n  - Changed 2026-11-02: SQLite → PostgreSQL, because .+\.$/m);
-  const other = oneLine(locks.split('\n```\n')[1] || '');
-  assert.match(other, /^In other documents, including DESIGN\.md, keep the approved line/i);
-  assert.match(other, /approved line and add the dated `Changed` line under/i);
-  assert.match(skill, /\. Keep every earlier `Changed` line as written\./i, 'SKILL.md: preserve earlier changes');
-  assert.match(trd, /and keep earlier history as written\./i, 'trd.md: preserve earlier changes');
-  assert.match(other, /Except for ordinary Plan progress, raise the version after a change/i, 'SKILL.md: version increases except for Plan progress');
-  assert.match(other, /and return the approved document to `Draft` until it is approved again/i, 'SKILL.md: the change needs fresh approval');
+  assert.match(skill, /After the whole table, leave one blank line and add dated `Changed` notes as top-level list items in date order\. Never put notes between rows\./);
+  assert.match(skill, /Name the row in the old value\. Update matching Design \*\*Ready values\*\*\. Keep history outside the code\./);
+  assert.match(skill, /PRD and Handover keep the approved line with its dated `Changed` line underneath\./);
+  assert.match(skill, /Plan and the Data Ready block follow their references\./);
+  assert.match(skill, /After a change, except for ordinary Plan progress, raise the version and return to `Draft` for fresh approval\./);
+  assert.match(skill, /If a document has \*\*never been approved\*\*, just edit it\./);
   const settling = oneLine(locks).split('**Settling a `TBD`')[1]?.split('**Reopening**')[0] || '';
-  assert.match(settling, /:\*\* keep the `TBD` line and add ` - Changed <date>: TBD → [^`]+` under it\./i, 'SKILL.md: keep the TBD and its settling change underneath');
-  assert.match(trd, /\. A settled `TBD` keeps its `TBD` line with the `Changed` line under it\./i, 'trd.md: keep the TBD and its settling change underneath');
+  assert.match(settling, /:\*\* keep the `TBD` line and add ` - Changed <date>: TBD → [^`]+` under it\./i);
+  assert.match(trd, /\. Approved TRD lines are \*\*locked\*\*\. Only the person can change them\./i);
+  assert.match(trd, /Only the person can change them\. Put the (?:current|new) (?:value|choice) on the main line, keeping any fixed label\./i);
+  assert.match(trd, /Record the (?:old|previous) (?:value|choice) in a dated `Changed` line (?:underneath|below) and keep earlier history as written\./i);
+  assert.match(trd, /\. A settled `TBD` keeps its `TBD` line with the `Changed` line under it\./i);
+  assert.match(trd, /A `no line → …` entry records an addition\./);
+  for (const doc of ['design', 'data']) {
+    const guide = rule(doc);
+    assert.match(guide, /When the person changes an approved choice, put the current value on its main line or table row\. Keep any fixed label\./, doc);
+    assert.match(guide, /For a list or labelled line, put the dated `Changed` line underneath\./, doc);
+    assert.match(guide, /For a table, leave one blank line after the whole table and add the notes there as top-level list items in date order\. Never put them between rows\. Name the row in the old value\./, doc);
+    assert.match(guide, /`- Changed \d{4}-\d{2}-\d{2}: [^`]+ → [^`]+, because [^`]+\.`/, doc);
+    assert.match(guide, /`- تغيّر في \d{4}-\d{2}-\d{2}: من [^`]+ إلى [^`]+، لأن [^`]+\.`/, doc);
+  }
+  assert.match(rule('design'), /Update matching \*\*Ready values\*\* too\. Keep history outside the code block\./);
+  assert.match(rule('data'), /The \*\*Ready block\*\* follows its own rule below\./);
+  assert.match(rule('security'), /When the person changes an approved choice, keep its fixed label and put the current value on the main line with its dated `Changed` line underneath\./);
   // The LF/CRLF fixtures copy the skill, but have no repository documentation. At the release
   // root the README is required: a missing file must fail the check just like a stale rule.
   const root = path.join(__dirname, '..');
@@ -955,9 +1009,9 @@ test('the written TRD main-line rule agrees across the skill, TRD guide and READ
   if (!fs.existsSync(readmeFile) && !fs.existsSync(path.join(root, 'docs', 'operations', 'release.md'))) return;
   const readme = readMarkdown(readmeFile);
   const item = oneLine(section(readme, 'How it works').match(/^5\. [^\n]*(?:\n   [^\n]+)*/m)?.[0] || '');
-  assert.match(item, /In the TRD, the (?:new|current) choice goes on the main line/i);
-  assert.match(item, /main line and the old choice goes in a dated `Changed` line below/i);
-  assert.match(item, /changed color keeps its old line with the `Changed` line under/i);
+  assert.match(item, /In the TRD, DESIGN\.md, Data and Security, the current choice goes on the main line or table row\./);
+  assert.match(item, /The old choice goes in a dated `Changed` note below the line or after the whole table\./);
+  assert.match(item, /Matching Design ready values change too\. PRD and Handover keep the approved line with the note below it\. The Plan follows its own rules\./);
 });
 
 test('0.16.0: start asks one routing question, then asks clients for both intake answers together', () => {

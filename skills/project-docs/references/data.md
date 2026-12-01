@@ -82,6 +82,15 @@ that cannot be turned back. Say this plainly when you mark a 🔐 column.
 Write exactly these headings, in this order. Under **Sheets**, give each sheet its own `###` heading with its
 name in the code in brackets (`### Orders (orders)`), its table and its lines. In the table, the **Mark** column holds `🔒 personal`, `🔐 secret` or `–`.
 
+When the person changes an approved choice, put the current value on its main line or table row. Keep any fixed label.
+For a list or labelled line, put the dated `Changed` line underneath. For a table, leave one blank line after
+the whole table and add the notes there as top-level list items in date order. Never put them between rows.
+Name the row in the old value. The **Ready block** follows its own rule below.
+
+`- Changed 2026-12-01: status booked or cancelled → booked, moved or cancelled, because patients can move a visit.`
+
+`- تغيّر في 2026-12-01: من status محجوز أو ملغى إلى محجوز أو مؤجّل أو ملغى، لأن المريض يستطيع تأجيل موعده.`
+
 ````markdown
 # Data: <Project name>
 > v1 · Draft

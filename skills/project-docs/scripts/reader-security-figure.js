@@ -5,6 +5,7 @@
 // the marked Personal data fields and the Outside services lines. Labels are
 // English on both pages; names keep the words the document wrote.
 const { wrapLabel, advance } = require('./reader-svg-label');
+const { isTbdOpen } = require('./reader-change');
 const { itemText } = require('./reader-fields');
 
 const tbd = /^(?:TBD|لم يُحسم بعد):\s*/u;
@@ -32,11 +33,13 @@ function protections(section) {
 }
 
 function services(section) {
-  return (section?.blocks || []).map(itemText).map(line => {
+  return (section?.blocks || []).map(item => {
+    const line = itemText(item);
     const m = /^\*\*(.+?)\*\*\s*(.*)$/u.exec(line);
     if (!m) return null;
     const label = m[1].replace(/[:.]$/u, '').trim();
     const pending = tbd.test(label);
+    if (pending && !isTbdOpen(item)) return null;
     return { name: label.replace(tbd, ''), text: m[2].replace(/^:\s*/u, ''), pending };
   }).filter(Boolean);
 }

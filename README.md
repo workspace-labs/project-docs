@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan and reader pages. **Nothing to insta
 documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.19.4** · 427 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.19.5** · 495 tests · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -66,8 +66,10 @@ None lines. These add no planning document or approval stage.
 3. **It reads it back** and writes nothing until you say "yes, that's it".
 4. **The named client approver** approves the PRD, its proposed success checks and the Handover.
    You can approve the technical documents or the documents for your own project. Each round of changes is a new version.
-5. **Locked choices stay visible.** In the TRD, the new choice goes on the main line and the old choice
-   goes in a dated `Changed` line below. A changed color keeps its old line with the `Changed` line under it.
+5. **Locked choices stay visible.** In the TRD, DESIGN.md, Data and Security, the current choice goes on the
+   main line or table row. The old choice goes in a dated `Changed` note below the line or after the whole
+   table. Matching Design ready values change too. PRD and Handover keep the approved line with the note
+   below it. The Plan follows its own rules.
 6. **The look is picked by eye**: a preview page shows 2 or 3 looks side by side, filled with your project's
    own words. Every look has passed a readability check before you see it.
 7. **The plan is ticked by you.** The AI marks a step "waiting for your check" with what it ran; only you

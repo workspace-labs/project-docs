@@ -1,7 +1,7 @@
 'use strict';
 
 const { clean, labelValue, paragraph, tbd } = require('./reader-trd-model');
-const { isChange, hasHistory } = require('./reader-change');
+const { isChange, isTbdOpen } = require('./reader-change');
 const { additionalRate } = require('./reader-language');
 
 // A priced scale must be present both in the headline and in its itemized rows.
@@ -72,9 +72,10 @@ function costBars(entries, total, ctx) {
     if (!pair || isChange(paragraph(item))) continue;
     const name = clean(pair[0]), value = pair[1];
     const prices = rates(value);
-    if (tbd.test(name) && hasHistory(item)) continue; // A TBD settled in place is closed.
     if (tbd.test(name)) {
-      if (ctx.openItems?.some(open => open.line === item.line)) unknownNames.push(value.split(/\.\s/u)[0]);
+      if (isTbdOpen(item) && ctx.openItems?.some(open => open.line === item.line)) {
+        unknownNames.push(value.split(/\.\s/u)[0]);
+      }
       continue;
     }
     if (named.includes(name.toLowerCase())) {

@@ -1,7 +1,7 @@
 'use strict';
 
 const { inlineText } = require('./reader-inline');
-const { hasHistory, isChange } = require('./reader-change');
+const { isTbdOpen, isChange } = require('./reader-change');
 const { language, decisionTrigger, providerTermsQuestion } = require('./reader-language');
 const tbd = /^(?:TBD|لم يُحسم بعد)(?=:|\.$|$)/iu;
 const none = /^(?:None|لا شيء)(?=:|\.$|$)/iu;
@@ -127,7 +127,7 @@ function systemModel(sections, ctx) {
     if (section.blocks.length !== 1) return null; // No unambiguous single component.
     const state = sections.states.get(section.blocks[0]);
     // The main line is the current choice; Changed lines under it are history text.
-    if (state?.pending && hasHistory(section.blocks[0])) continue; // A TBD settled in place is closed.
+    if (state?.pending && !isTbdOpen(section.blocks[0])) continue;
     const name = state?.choice;
     if (state && none.test(name) && section.blocks[0].kids.length === 1) continue;
     if (!state || !name || state.pending || none.test(name) || !state.hasReason) return null;
@@ -145,7 +145,7 @@ function systemModel(sections, ctx) {
         && !tbd.test(declared) && !none.test(declared)) return null;
     const name = clean(service.choice);
     if (none.test(name)) { noOutsideService = true; continue; }
-    if (service.pending && hasHistory(item)) continue; // A TBD settled in place is closed.
+    if (service.pending && !isTbdOpen(item)) continue;
     if (service.pending) {
       const question = clean(service.pending.what);
       if (providerTermsQuestion.test(question)) continue;

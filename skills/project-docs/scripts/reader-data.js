@@ -6,7 +6,7 @@ const { certain } = require('./reader-certainty');
 const { isChange } = require('./reader-change');
 const { activeSql } = require('./reader-sql');
 const { groupHeadings, itemText, sectionNamed, facts } = require('./reader-fields');
-const { relationship } = require('./reader-language');
+const { relationship, language } = require('./reader-language');
 
 function readSheets(section, ctx) {
   if (!section) return null;
@@ -128,16 +128,17 @@ function declaredEdges(sheets, line, sql) {
   return edges;
 }
 
-function readEdges(sheets, links, ready, openItems) {
+function readEdges(sheets, links, ready, tbd) {
   const sql = sqlEdges(sheets, ready);
   if (ready && sql === null) return null;
   if (!links?.blocks.length) return certain([sql]);
   const edges = [];
   let none = false;
   for (const block of links.blocks) {
-    if (openItems.some(item => item.line === block.line)) return null;
     const line = itemText(block) || (block.t === 'para' && block.lines.join(' '));
     if (!line || isChange(line)) continue;
+    // Even a settled TBD has no current relationship fields to draw.
+    if (block.t === 'item' && tbd.test(line)) return null;
     if (/^(?:None|لا شيء)(?:[.:]|$)/u.test(line)) { none = true; continue; }
     for (const sentence of line.replace(/\.$/u, '').split(/\.\s+|[;؛]\s*/u)) {
       const declared = declaredEdges(sheets, sentence, sql);
@@ -246,7 +247,7 @@ function renderData(doc, ctx) {
   const sheets = readSheets(section, ctx);
   const duplicated = [['Sheets', 'الجداول'], ['How the sheets link', 'كيف ترتبط الجداول'], ['Ready block', 'الكود الجاهز']]
     .some(names => doc.sections.filter(part => names.includes(part.title)).length > 1);
-  const edges = certain([sheets && readEdges(sheets, links, ready, doc.openItems)], { conflict: duplicated });
+  const edges = certain([sheets && readEdges(sheets, links, ready, (doc.ar ? language.ar : language.en).tbd)], { conflict: duplicated });
   const figure = edges && drawSheets(sheets, edges, ctx);
   let extras = '';
   if (sheets) {
