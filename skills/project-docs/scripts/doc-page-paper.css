@@ -1,0 +1,60 @@
+/* The print view uses one box per A4 printable area. The screen stays a
+   continuous document and is also the fallback if a whole row cannot fit. */
+.document-paper { display: none; }
+.document-paper[data-measuring] {
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.document-sheet {
+  position: relative;
+  width: var(--document-print-width);
+  height: var(--document-print-height);
+}
+.document-sheet-body {
+  display: flow-root;
+  height: calc(100% - 9mm);
+}
+.document-sheet-body table { table-layout: fixed; }
+.document-sheet-footer {
+  position: absolute;
+  inset: auto 0 1mm;
+  color: var(--quiet);
+  font: 400 7.5pt/1.35 Alexandria, sans-serif;
+}
+.document-sheet-footer-line {
+  display: flex;
+  gap: 4mm;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.document-sheet-footer-line > :last-child { white-space: nowrap; }
+.document-sheet-footer > .document-credit {
+  margin: 1mm 0 0;
+  padding: 0;
+  text-align: start;
+}
+[dir="rtl"] .document-sheet-footer > .document-credit { text-align: end; }
+.document-sheet-body .print-continued { list-style: none; }
+
+@media print {
+  body:has(> .document-paper) > .project-document { display: none; }
+  .document-paper { display: block; }
+  .document-sheet {
+    overflow: hidden;
+    break-inside: avoid;
+    break-before: page;
+  }
+  .document-sheet:first-child { break-before: auto; }
+}
+
+/* The native WebKit print view otherwise lays out 100 CSS px at about 80 pt.
+   Scale the sheet to the normal 75 pt and keep its authored paper dimensions. */
+@supports (-webkit-nbsp-mode: space) {
+  @media print {
+    .document-sheet { zoom: .9375; }
+  }
+}

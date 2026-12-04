@@ -2,6 +2,16 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.21.0] - 2026-12-04
+
+**Added.** Approved PRDs and Handover documents can be shared as A4 PDFs in the approved project
+document look. The offline generator makes printable HTML in English or right-to-left Arabic. The
+pages keep the Markdown sections, wording and stamp. The PRD uses the approved two-column workflow
+and requirements table. The Handover uses the same grid for its fixed maintenance fields. Print
+pages show the document name and page number, with a small credit at the bottom of the last sheet.
+The guide explains how to check page fill, headings and table rows before sharing the PDF. The
+examples include generated copies.
+
 ## [0.20.1] - 2026-12-04
 
 **Fixed.** A printed Plan can continue a decision list between entries. Each step number, title and

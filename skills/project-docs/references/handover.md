@@ -8,7 +8,7 @@ after handover. This document holds the agreement.
 
 ## Contents
 
-Gather first · The questions · The read-back · The document · In Arabic
+Gather first · The questions · The read-back · Print after approval · The document · In Arabic
 
 ## Gather first
 
@@ -80,6 +80,11 @@ process. The person who signs at handover can be a different person.
 > calendar days of release, with a faster response if attackers already use the weakness. The IT lead
 > sends the results to the clinic manager. If the system is replaced, patient appointments are exported,
 > then deleted once the new system has them. Is that it?
+
+## Print after approval
+
+After the Handover is stamped Approved, make `docs/handover.html` and offer the person a PDF of this version.
+Follow [the print instructions](doc-page.md) to make the page and check the PDF before sharing it.
 
 ## The document
 

@@ -1,6 +1,35 @@
 # How project-docs was tested
 
-**Last verified 2026-12-04 · Version 0.20.1** · 569 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+**Last verified 2026-12-05 · Version 0.21.0** · 600 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+
+## 0.21.0 — printable PRD and Handover (2026-12-04)
+
+- Thirteen generator tests cover fresh and repeat generation, exact section headings and words in all six
+  examples, English and Arabic direction, the original stamp, changes and unresolved items, offline
+  fonts, escaped source content, and protection of files made outside the generator. Arabic ISO
+  date tokens keep their written order. The new cases exercise side-by-side workflow and requirement
+  tables in both languages, history below a check, and Handover fields among ordinary list entries.
+- Eighteen rendered tests cover all six example documents and a long PRD at 10 and 15 mm on A4 in
+  Chrome and macOS WebKit. The long fixture keeps all 72 marked table records and its final marker.
+  Four controls exercise a sparse first page, a stranded heading, split rows, and credits that are
+  early, duplicated or too high on the sheet.
+- Both engines test the actual credit on the final sheet, including its position within the bottom
+  10 mm of the printable area. The rendered cases also check the localized document name and page
+  number on each sheet. The checker excludes the footer when measuring body fill. Across 28 PDFs
+  and 80 portrait A4 sheets, the largest eligible blank interval was 14.38% in Chrome and 14.34%
+  in native WebKit. Every checked heading shared a sheet with its first content, every table row
+  stayed on one sheet, and all 28 credits met the position requirement. The incoming English Handover
+  failed the stricter WebKit test at 10 mm because the credit appeared above the foot.
+- The English and Arabic Cedar PRD and Handover PDFs are compared with the approved typography,
+  tables, columns and page furniture. The reference PRD supplies the PRD comparison. Its final
+  Plan page supplies shared style evidence for the Handover, which has no section in the reference.
+- Safari’s Save as PDF dialog also produced the Arabic Cedar Handover on two portrait A4 sheets
+  at 100% with the authored margins. The page checker passed the saved PDF. The only credit sat
+  6.39 pt above the final printable edge. Firefox, other operating systems and physical printing
+  were outside this run.
+- The 14 pre-existing HTML files matched the baseline SHA-256 fingerprints. Chrome screenshot
+  comparisons for all 14 at 390 and 1280 px showed zero pixel differences. The four default Cedar
+  PDFs from Chrome also matched pixel for pixel when printed from screen widths of 390 or 1280 px.
 
 ## 0.20.1 — printed pages without gaps (2026-12-04)
 

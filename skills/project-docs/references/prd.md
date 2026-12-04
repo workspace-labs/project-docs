@@ -5,7 +5,7 @@ technology: if the person names a tool or a language, note it for the TRD and ke
 
 ## Contents
 
-Gather first · The questions · The read-back · The document · In Arabic
+Gather first · The questions · The read-back · Print after approval · The document · In Arabic
 
 ## Gather first
 
@@ -91,6 +91,11 @@ mark every agent-drafted `Check:` line and **How we know it worked** check as pr
 to confirm or correct each proposed check explicitly. Silence leaves a check open. If the approver
 approves the rest while a check is open, record it as `TBD` in the PRD with that approver named in
 `Decided when …`.
+
+## Print after approval
+
+After the PRD is stamped Approved, make `docs/prd.html` and offer the person a PDF of this version.
+Follow [the print instructions](doc-page.md) to make the page and check the PDF before sharing it.
 
 ## The document
 

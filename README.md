@@ -13,11 +13,11 @@ results and client requests.
 
 The skill is the folder [`skills/project-docs/`](skills/project-docs/): its instructions,
 [`SKILL.md`](skills/project-docs/SKILL.md), one reference file per document, a preview page for picking
-the look, and scripts for the meeting, Plan and reader pages. **Nothing to install** to write or read the
-documents or to open the pages. Generating these pages uses Node.js 18 or newer.
+the look, and scripts for the meeting, Plan, reader and printable document pages. **Nothing to install**
+to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.20.1** · 569 tests (52 new in this version) · scope, limits and earlier preview/platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.21.0** · 600 tests (31 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -28,11 +28,13 @@ In your project:
 | File | What it is | When |
 |---|---|---|
 | `docs/prd.md` | **PRD**: what it is, why, who it's for, what it must do, what it will NOT do, how we know it worked | always |
+| `docs/prd.html` | **Printable PRD** in English or right-to-left Arabic | after PRD approval |
 | `docs/trd.md` | **TRD**: what it is built with, what its AI part may decide alone and what a person approves, what it costs to run and who pays, the rules it follows, how the code is written, where the code is kept, and why each choice | always |
 | `DESIGN.md` | **The look**: colors, fonts, shapes, pieces, must-have rules and ready values every AI copies | when it has screens |
 | `docs/data.md` | **Data**: every table and column, with personal 🔒 and secret 🔐 data marked | when it saves anything |
 | `docs/security.md` | **Security**: who gets in, how it's protected, secrets, personal data, outside services, what to do if something goes wrong | always (short when simple) |
 | `docs/handover.md` | **Handover**: what is handed over (and who owns the code), who receives it, how it is announced, the first weeks after go-live, who runs it and who pays for it from then on, the agreed maintenance rule, how it is retired | for a handover, or when needed for a solo owner's requested maintenance record |
+| `docs/handover.html` | **Printable Handover** in English or right-to-left Arabic | after Handover approval |
 | `docs/plan.md` | **The plan**: small steps you can see work, each with its check | always |
 | `docs/plan.html` | **The plan page**: the plan as a board (Done · Waiting for your check · Next · Waiting for a decision) with "You are here"; every card opens to its plan, what was built and your decisions. Kept current after every step, opened when you ask "where are we?", and it works on a phone | always, made by a script (needs Node.js) |
 | `docs/maintenance.md` | **Maintenance record** with the next light and full visit dates, the results reported by whoever ran the checks, and client requests | at handover or the first maintenance request, with an approved Handover |
@@ -76,6 +78,9 @@ None lines. These add no planning document or approval stage.
    mark it checked.
 
 English by default; **Arabic** turns every document, and the preview, right to left.
+
+After PRD or Handover approval, the skill makes a self-contained HTML page and offers an A4 PDF. The
+page keeps the approved document's words and stamp. See [how to make and print it](skills/project-docs/references/doc-page.md).
 
 Before Plan approval, the skill shows what the builder would still have to guess and where each answer
 or open choice belongs. Open `docs/read.html` to read the developer's documents (TRD, Design, Data, Security) as Drawing Sheets, with diagrams,
@@ -157,8 +162,8 @@ website before we build it."
 
 [`skills/project-docs/examples/cedar-clinic/`](skills/project-docs/examples/cedar-clinic/) holds a filled
 meeting form, its generated HTML page and all seven documents for a made-up clinic booking website, and
-[`cedar-clinic-ar/`](skills/project-docs/examples/cedar-clinic-ar/) the documents in Arabic. Both include a
-fictional maintenance record.
+[`cedar-clinic-ar/`](skills/project-docs/examples/cedar-clinic-ar/) the documents in Arabic. Both include
+printable PRD and Handover pages and a fictional maintenance record.
 [`study-timer/`](skills/project-docs/examples/study-timer/) shows a tiny offline tool: it saves nothing and one
 student builds it for themselves, so it has no data document, no handover and no delivery steps, and its security page is short, with "None" wherever nothing applies.
 [`notes-digest/`](skills/project-docs/examples/notes-digest/) shows a small product that uses an AI model: what the AI
@@ -201,7 +206,7 @@ review. The current test count, full record and remaining limits are in [`TESTIN
 
 | Where | What lives there |
 |---|---|
-| [`skills/project-docs/`](skills/project-docs/) | the skill itself: `SKILL.md`, `references/`, `assets/preview/`, the meeting, Plan and reader page scripts, and `examples/` |
+| [`skills/project-docs/`](skills/project-docs/) | the skill itself: `SKILL.md`, `references/`, `assets/`, the page generators, and `examples/` |
 | [`tests/`](tests/) | automated package checks (`node --test`): documents, meeting, Plan and reader pages, preview, font coverage, line endings, reference integrity; separate [live behavior contracts](tests/behavioral-cases.md) |
 | [`tools/`](tools/) | builder-only helpers: font coverage (`font-ranges.js`) and Mac screenshots (`shot-mac.sh`) |
 | [`docs/`](docs/) | scope, decisions ([`adr/`](docs/adr/)), [architecture](docs/architecture/overview.md), [release steps](docs/operations/release.md), [security](docs/security.md), [risks and debt](docs/risks-and-debt.md) |

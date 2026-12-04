@@ -1,6 +1,6 @@
 ---
 name: project-docs
-description: "Use when someone wants a project's documents: a PRD (what and why), a TRD (what it is built with), a design brief or DESIGN.md (the look), a data or database map, a security page, a handover plan (who receives, runs and maintains it), or a step-by-step build plan with its tests, UAT and handover. Also a blank client meeting form for four stages before building (the goal, today's work, the needs, approve the scope or stop), with as many meetings as needed. After handover, keeps the maintenance record with visit dates, results and client requests. Also when asked to write, update, continue or approve any of the planning documents, to 'plan this project properly before we build', or 'where are we?' on a project that has docs/plan.md or docs/maintenance.md. Also to develop, extend or change a project that is already built. It asks first, reads back, and never picks the technology by itself. Not for drawing the screens (frameflow), a process workflow or swimlane (workflow-project), or building the project itself."
+description: "Use when asked for project documents: a PRD (what and why), a TRD (what it is built with), a design brief or DESIGN.md (the look), a data or database map, a security page, a handover plan (who receives, runs and maintains it), or a step-by-step build plan with tests, UAT and handover. Also a blank client meeting form for four stages before building (the goal, today's work, the needs, approve the scope or stop), with as many meetings as needed. After handover, keeps the maintenance record with visit dates, results and client requests. Use to write, update, continue or approve these documents, print an approved PRD or Handover, 'plan this project properly before we build', or answer 'where are we?' on a project with docs/plan.md or docs/maintenance.md. Also to develop, extend or change a project that is already built. It asks first, reads back, and never picks the technology by itself. Not for drawing the screens (frameflow), a process workflow or swimlane (workflow-project), or building the project itself."
 ---
 
 # project-docs
@@ -70,7 +70,7 @@ Load **only** the reference file for the document you are writing (its questions
 5. **Approval.** The client approver named in **Who decides** approves the PRD and Handover. Follow Stage 4 for a meeting-form PRD,
    including explicit approval of proposed success checks. Otherwise ask the applicable approver "Approved, or changes?" Client facts require the client's answer or stay `TBD`.
    Run the builder check after every client meeting and again before Plan approval for every project (see the meeting and Plan references).
-   - **Approved** → stamp it `Approved` with the date it was given and who gave it (see the stamp).
+   - **Approved** → stamp it `Approved` with its date and approver (see the stamp). For the PRD and Handover, follow **Print after approval** in the reference.
    - **Changes** → a clear change: make exactly that, and also the lines that only exist because of the old
      value (a check that quotes the old number), saying so when you show it. A vague change, or one that
      adds something new or clashes with an earlier answer: ask about it first (same loop: questions,
@@ -168,6 +168,6 @@ After Plan approval, name step 2. If a skill in the chain is missing, say so and
 | `references/prd.md` … `references/plan.md` · [`references/develop.md`](references/develop.md) | questions and exact headings for each document, plus the guide to developing a built project |
 | `references/meeting-form.md` | the client meeting form, its four stages and how its answers start the PRD |
 | `assets/preview/` | the Design preview page: shows 2 or 3 looks side by side, checks contrast, fonts inside |
-| `scripts/plan-page.js` · `scripts/meeting-page.js` | make the plan board (`docs/plan.html`, with `scripts/markdown-blocks.js`) and the printable, editable `docs/meeting-form.html` from their Markdown (Node.js, no packages) |
+| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD and Handover (Node.js, no packages) |
 | `scripts/read-page.js` · `scripts/developer-map.js` | make the Drawing Sheets (`docs/read.html`) and the A4 Developer Map (`docs/developer-map.html`), with Draft warnings on the map. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
 | `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, seven documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |

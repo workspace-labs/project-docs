@@ -24,6 +24,7 @@ change it: a new record replaces it, and the old one names its successor.
 | [0017](0017-read-the-documents-as-drawing-sheets.md) | Read the documents as Drawing Sheets | Superseded in part by 0018 | 2026-11-28 |
 | [0018](0018-show-the-current-choice-on-the-page.md) | Show the current choice on the page | Accepted | 2026-12-01 |
 | [0019](0019-draw-a-developer-map-from-the-project-documents.md) | Draw a developer map from the project's documents | Accepted | 2026-12-01 |
+| [0020](0020-print-prd-and-handover-in-the-approved-look.md) | Print PRD and Handover in the approved project-document look | Accepted | 2026-12-04 |
 
 0004–0007 record decisions already in the shipped skill. They were written down and accepted by the owner
 on 2026-11-04.

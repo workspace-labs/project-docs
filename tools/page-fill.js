@@ -2,13 +2,13 @@
 // Builder's check for printed pages. Prints a page to A4 (with a local Chrome,
 // or measures a PDF made elsewhere, such as by WebKit) and checks every page against the owner's rule: no page
 // may leave more than a quarter of its printable height empty, except the first and last page of a Plan and the
-// last page of a meeting form. It also refuses a section title or a step title left alone at the foot of a page,
-// a gap inside a Plan page, and a dated change split across two pages.
+// last page of a meeting form or project document. It also refuses titles left alone at a page foot,
+// gaps inside Plan and project-document pages, split entries and document table rows, and misplaced credits.
 //
-//   node tools/page-fill.js [--kind plan|form] [--margin 10] file.html …
-//   node tools/page-fill.js --pdf out.pdf --source file.html --margin 10 [--kind plan|form]
+//   node tools/page-fill.js [--kind plan|form|document] [--margin 10] file.html …
+//   node tools/page-fill.js --pdf out.pdf --source file.html --margin 10 [--kind plan|form|document]
 //
-// Text decides for a Plan: borders and rules are not content. A form's empty boxes and lines are writing space,
+// Text decides for a Plan or project document. A form's empty boxes and lines are writing space,
 // so its ink decides, and a page whose ink looks full but whose text is sparse is reported for a person to look
 // at (REVIEW), never passed silently. Uses Poppler (pdfinfo, pdftoppm, pdftotext and pdftohtml) and the source's print engine.
 // Exit 0 = every page passes, 1 = a page fails or needs review, 2 = a tool is missing or printing failed.
@@ -126,7 +126,7 @@ function inkFills(pdf, pages, margins, work) {
 }
 
 // pdfinfo normally describes only the first sheet. Request the physical media box of every page.
-function check(pdf, { kind = 'plan', margins, work }) {
+function check(pdf, { kind = 'plan', margins, work, furniture = false }) {
   const pages = textPages(pdf);
   const info = execFileSync('pdfinfo', ['-f', '1', '-l', String(pages.length), '-box', pdf], { encoding: 'utf8', maxBuffer: 16 << 20 });
   const boxes = new Map();
@@ -140,7 +140,10 @@ function check(pdf, { kind = 'plan', margins, work }) {
       && Math.abs(p.w - A4.w) < 1.5 && Math.abs(p.h - A4.h) < 1.5);
     if (!a4) problems.push(size ? `is not printed on portrait A4 (${size.width} × ${size.height} pt)` : 'has no readable paper dimensions');
     const top = margins.t * MM, bottom = p.h - margins.b * MM, height = bottom - top;
-    const lines = p.lines.filter((l) => /[\p{L}\p{N}]/u.test(l.text) && (l.y0 + l.y1) / 2 >= top - 1 && (l.y0 + l.y1) / 2 <= bottom + 1);
+    // The generated A4 view reserves its last ten millimetres for folios.
+    // Count only body text there so a low folio cannot satisfy a fill check.
+    const bodyEnd = furniture ? bottom - 10 * MM : bottom;
+    const lines = p.lines.filter((l) => /[\p{L}\p{N}]/u.test(l.text) && (l.y0 + l.y1) / 2 >= top - 1 && (l.y0 + l.y1) / 2 <= bodyEnd + 1);
     let end = top, gap = 0;
     for (const line of lines) {
       gap = Math.max(gap, (line.y0 - end) / height);
@@ -150,7 +153,7 @@ function check(pdf, { kind = 'plan', margins, work }) {
     const textFill = (end - top) / height;
     const exempt = k === pages.length - 1 || (kind === 'plan' && k === 0);
     if (!exempt) {
-      if (kind === 'plan') {
+      if (kind === 'plan' || kind === 'document') {
         if (1 - textFill > LIMIT) problems.push(`leaves ${Math.round((1 - textFill) * 100)}% empty below its text`);
         if (leading > LIMIT) problems.push(`leaves ${Math.round(leading * 100)}% empty above its first text`);
         else if (gap > LIMIT) problems.push(`has a ${Math.round(gap * 100)}% gap inside the page`);
@@ -159,12 +162,18 @@ function check(pdf, { kind = 'plan', margins, work }) {
         else if (1 - textFill > LIMIT || gap > LIMIT) reviews.push(`looks full, but its text ends ${Math.round((1 - textFill) * 100)}% above the foot (largest gap ${Math.round(gap * 100)}%): look at it`);
       }
     }
-    return { page: k + 1, a4, size, text: Math.round(textFill * 100), ink: Math.round(inks[k] * 100), exempt, problems, reviews };
+    const result = { page: k + 1, a4, size, text: Math.round(textFill * 100), ink: Math.round(inks[k] * 100), exempt, problems, reviews };
+    if (kind === 'document') result.maxGap = Math.max(gap, 1 - textFill);
+    return result;
   });
   return { a4: out.every((p) => p.a4), pages: out, producer: info.match(/^Producer:\s+(.+)$/m)?.[1] || '' };
 }
 
-const kindOf = (html) => (/class="sheet"/.test(html) ? 'plan' : 'form');
+function kindOf(html) {
+  const main = html.match(/<main\b[^>]*\sclass="([^"]*)"/i);
+  if (main?.[1].split(/\s+/).includes('project-document')) return 'document';
+  return /class="sheet"/.test(html) ? 'plan' : 'form';
+}
 function inspect(src, { margin, kind, pdf }) {
   const { chrome, missing } = tools();
   if (missing.length) throw fail('NOTOOLS', `missing Poppler command(s): ${missing.join(', ')}`);
@@ -190,27 +199,31 @@ function inspect(src, { margin, kind, pdf }) {
       pdf = path.join(work, 'original.pdf');
       renderCopy(html, pageRule(used), pdf, 'chrome');
     }
-    const result = check(pdf, { kind: kind || kindOf(html), margins, work });
-    const marks = markSource(html);
-    if (result.pages.length > 1 && result.pages.every((p) => p.size) && marks.groups.some((g) => g.role !== 'body')) {
+    const type = kind || kindOf(html), document = type === 'document';
+    const furniture = document && html.includes('data-document-name=') && html.includes('.document-sheet-footer');
+    const result = check(pdf, { kind: type, margins, work, furniture });
+    const marks = markSource(html, { document });
+    if (result.pages.every((p) => p.size) && (document || (result.pages.length > 1 && marks.groups.some((g) => g.role !== 'body')))) {
       const native = /Quartz|WebKit/i.test(result.producer);
       const painted = path.join(work, 'marked.pdf');
       // WKPrintOperation takes its paper and margins from NSPrintInfo; Chrome uses the page rule.
       const override = own && margin != null ? pageRule(margin) : '';
       renderCopy(marks.html, (native ? override : pageRule(used)) + marks.css, painted, native ? 'webkit' : 'chrome');
-      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins);
+      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native });
       if (!matched && native && override) {
         // A native caller may have specified only NSPrintInfo margins and kept the source CSS.
         const unchangedCSS = path.join(work, 'native-paper.pdf');
         renderCopy(marks.html, marks.css, unchangedCSS, 'webkit');
-        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins);
+        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native });
       } else if (!matched && !native) {
         // A saved Chrome PDF can get its paper and margins from the print settings instead of CSS.
         const paper = path.join(work, 'paper.pdf');
         renderCopy(marks.html, override + marks.css, paper, 'chrome-paper');
-        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins);
+        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document });
       }
-      if (!matched) result.pages[0].reviews.push('the source reprint has different pagination; check heading and entry boundaries visually');
+      if (!matched) result.pages[0].reviews.push(document
+        ? 'the source reprint has different pagination; check headings, table rows and the credit visually'
+        : 'the source reprint has different pagination; check heading and entry boundaries visually');
     }
     return result;
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
@@ -237,7 +250,7 @@ if (require.main === module) {
     let failed = false;
     if (opt.pdf) failed = show(opt.pdf, measurePdf(opt.pdf, { source: opt.source, margin: opt.margin == null ? null : Number(opt.margin), kind: opt.kind }));
     else {
-      if (!args.length) { console.error('usage: node tools/page-fill.js [--kind plan|form] [--margin mm] file.html …'); process.exit(2); }
+      if (!args.length) { console.error('usage: node tools/page-fill.js [--kind plan|form|document] [--margin mm] file.html …'); process.exit(2); }
       for (const f of args) failed = show(f + (opt.margin ? ` (margin ${opt.margin} mm)` : ''), measure(f, { margin: opt.margin != null ? Number(opt.margin) : null, kind: opt.kind })) || failed;
     }
     process.exit(failed ? 1 : 0);

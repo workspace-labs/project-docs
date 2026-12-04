@@ -14,7 +14,7 @@ const clean = (text) => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) 
 
 // The generated pages use explicit closing tags. Keep tags and text intact, including quoted
 // attributes and raw script/style contents. A descendant of a dated entry shares its entry's ID.
-function markSource(html) {
+function markSource(html, { document = false } = {}) {
   const tokens = html.match(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*\b(?:[^>"']|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi) || [];
   const stack = [], groups = [], rules = [];
   for (const [index, token] of tokens.entries()) {
@@ -28,10 +28,14 @@ function markSource(html) {
       const parent = stack[stack.length - 1];
       const classes = (token.match(/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i) || []).slice(1).find(Boolean)?.split(/\s+/) || [];
       const timeline = classes.includes('tl') || parent?.timeline;
+      const tableHead = document && (tag === 'thead' || parent?.tableHead);
       let scope = parent?.scope;
-      if (scope?.role !== 'title' && (classes.includes('d-head') || classes.includes('first-written') || /^h[2-4]$/.test(tag))) scope = { role: 'title' };
+      if (document && !scope && classes.includes('document-credit')) scope = { role: 'credit' };
+      if (document && !scope && tag === 'tr' && !tableHead) scope = { role: 'row' };
+      const heading = document ? /^h[1-6]$/.test(tag) : /^h[2-4]$/.test(tag);
+      if (scope?.role !== 'title' && (classes.includes('d-head') || classes.includes('first-written') || heading)) scope = { role: 'title' };
       if (!scope && (classes.includes('chg') || (timeline && tag === 'li'))) scope = { role: 'entry' };
-      stack.push({ tag, index, timeline, scope, ignore: parent?.ignore || ['head','title','svg'].includes(tag) || classes.includes('ico') || classes.includes('x') });
+      stack.push({ tag, index, timeline, tableHead, scope, ignore: parent?.ignore || ['head','title','svg'].includes(tag) || classes.includes('ico') || classes.includes('x') });
     } else if (!token.startsWith('<') && stack.length) {
       const el = stack[stack.length - 1], words = clean(token);
       if (el.ignore || !/[\p{L}\p{N}]/u.test(words)) continue;
@@ -41,7 +45,7 @@ function markSource(html) {
         group.label = words;
         groups.push(group);
         rules.push('[data-print-ink="' + group.id + '"]{color:' + colour(group.id) + '!important}');
-      } else if (group.role === 'title') {
+      } else if (group.role === 'title' || group.role === 'credit') {
         group.label += ' ' + words;
       }
       if (!el.marked) {
@@ -61,12 +65,37 @@ function wordPositions(pdf) {
     [...page.matchAll(/<word ([^>]+)>([\s\S]*?)<\/word>/g)].map((m) => m[1] + '>' + m[2]).sort().join('\n'));
 }
 
-function checkBoundaries(pdf, painted, groups, pages, margins) {
-  const original = wordPositions(pdf), copy = wordPositions(painted);
-  if (original.length !== copy.length || original.some((p, i) => p !== copy[i])) return false;
+// Quartz can place letters of the Latin credit a fraction of a point apart on
+// two otherwise identical print runs. All body boxes and the credit's vertical
+// edges still match exactly. Allow one CSS pixel of horizontal difference there.
+function creditBoxes(page) {
+  const pattern = /^xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(WorkSpace|Labs)$/gm;
+  const credits = [...page.matchAll(pattern)];
+  const bottomTop = Math.max(...credits.map((word) => Number(word[2])));
+  const footer = credits.filter((word) => Number(word[2]) === bottomTop).sort((a, b) => a[5].localeCompare(b[5]));
+  if (footer.length !== 2 || footer[0][5] !== 'Labs' || footer[1][5] !== 'WorkSpace') return null;
+  const body = page.split('\n').filter((word) => !footer.some((part) => part[0] === word)).join('\n');
+  return { body, footer };
+}
+
+function sameWordPositions(original, copy, nativeDocument = false) {
+  if (original.length !== copy.length) return false;
+  return original.every((page, index) => {
+    if (page === copy[index]) return true;
+    if (!nativeDocument || index !== original.length - 1) return false;
+    const before = creditBoxes(page), after = creditBoxes(copy[index]);
+    return Boolean(before && after && before.body === after.body && before.footer.every((a, i) => {
+      const b = after.footer[i];
+      return a[2] === b[2] && a[4] === b[4] && Math.abs(a[1] - b[1]) <= 0.75 && Math.abs(a[3] - b[3]) <= 0.75;
+    }));
+  });
+}
+
+function checkBoundaries(pdf, painted, groups, pages, margins, { document = false, native = false } = {}) {
+  if (!sameWordPositions(wordPositions(pdf), wordPositions(painted), document && native)) return false;
   const xml = execFileSync('pdftohtml', ['-xml', '-i', '-zoom', '1', '-noroundcoord', '-stdout', painted], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const colours = new Map(groups.map((g) => [colour(g.id), g]));
-  const fonts = new Map(), found = new Map();
+  const fonts = new Map(), found = new Map(), creditLines = [];
   for (const pg of xml.matchAll(/<page number="(\d+)"[^>]*>([\s\S]*?)<\/page>/g)) {
     const number = Number(pg[1]);
     for (const font of pg[2].matchAll(/<fontspec id="(\d+)"[^>]*? color="(#[\da-f]+)"/gi)) fonts.set(font[1], colours.get(readColour(font[2])));
@@ -78,18 +107,22 @@ function checkBoundaries(pdf, painted, groups, pages, margins) {
       if (!g || centre < top - 1 || centre > bottom + 1 || !line[4].replace(/<[^>]+>/g, '').trim()) continue;
       if (!found.has(g)) found.set(g, new Set());
       found.get(g).add(number);
+      if (g.role === 'credit') creditLines.push({ number, nearFoot: centre >= bottom - 0.1 * (bottom - top) });
     }
   }
   if (!found.size) {
-    pages[0].reviews.push('the source marks could not be read; check heading and entry boundaries visually');
+    pages[0].reviews.push(document
+      ? 'the source marks could not be read; check headings, table rows and the credit visually'
+      : 'the source marks could not be read; check heading and entry boundaries visually');
     return true;
   }
+  if (document) checkDocument(groups, found, creditLines, pages);
   // Hidden screen cards have no printed colour. Walk visible groups in source order: a badge
   // belongs to its step header, and another heading cannot satisfy the first-content requirement.
   let firstBodyPage;
   for (const g of [...groups].reverse()) {
     const sheets = found.get(g);
-    if (!sheets) continue;
+    if (!sheets || g.role === 'credit') continue;
     const first = Math.min(...sheets);
     if (g.role === 'title') {
       for (const n of sheets) if (n < pages.length && n !== firstBodyPage) {
@@ -104,4 +137,28 @@ function checkBoundaries(pdf, painted, groups, pages, margins) {
   }
   return true;
 }
-module.exports = { markSource, checkBoundaries };
+
+function checkDocument(groups, found, creditLines, pages) {
+  const credits = groups.filter((g) => g.role === 'credit');
+  const last = pages[pages.length - 1];
+  if (credits.length !== 1 || credits[0].label !== 'WorkSpace Labs') {
+    last.problems.push('needs a single “WorkSpace Labs” credit');
+  }
+  if (!creditLines.some((line) => line.number === last.page)) last.problems.push('is missing the last-page credit');
+  else if (!creditLines.filter((line) => line.number === last.page).every((line) => line.nearFoot)) {
+    last.problems.push('has its credit above the foot of the last page');
+  }
+  for (const line of creditLines) {
+    if (line.number !== last.page) pages[line.number - 1].problems.push('has a credit before the last page');
+  }
+  for (const group of groups) {
+    if (group.role !== 'row' && group.role !== 'title') continue;
+    const sheets = found.get(group);
+    if (!sheets) pages[0].reviews.push(`could not locate the printed ${group.role === 'row' ? 'table row starting with' : 'title'} “${group.label}”`);
+    else if (group.role === 'row' && sheets.size > 1) {
+      const lastSheet = Math.max(...sheets);
+      for (const sheet of sheets) if (sheet < lastSheet) pages[sheet - 1].problems.push('splits a table row across the page break');
+    }
+  }
+}
+module.exports = { markSource, checkBoundaries, sameWordPositions };
