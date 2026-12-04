@@ -699,3 +699,23 @@ test('F01: change entries built from parts are each filed as what they were buil
   assert.strictEqual(count, 20 * 12 * 13 + 12 * 9 * 10, 'every combination was tried');
   assert.ok(kinds.status > 300 && kinds.check > 300 && kinds.unclear > 300, `each kind is well covered: ${JSON.stringify(kinds)}`);
 });
+
+// A printed plan must not leave half-empty pages (owner's report and review round 1, 2026-12-04). A step card
+// runs on across a page break, and so does a long part: forcing a whole part onto the next page left the gaps.
+// The step heading and each history line stay whole, and a heading stays with what follows it. The rendered
+// check is tests/print-fill.test.js; this one guards the rules on machines without a browser.
+test('the printed plan lets step cards and long parts run on across pages, titles stay with their first block', () => {
+  const html = fs.readFileSync(pageOf('cedar-clinic'), 'utf8');
+  const print = html.slice(html.lastIndexOf('@media print{'));
+  const rule = (sel) => (print.match(new RegExp('(^|[}\\n])' + sel.replace(/[.>]/g, '\\$&') + '\\{[^}]*\\}')) || [''])[0];
+  assert.match(rule('.sheet'), /break-inside:auto/, 'a step card may run on across a page break');
+  assert.doesNotMatch(rule('.sheet'), /break-inside:avoid/, 'a whole card never jumps to the next page');
+  assert.match(rule('.sec'), /break-inside:auto/, 'a long part may run on across a page break');
+  assert.match(rule('.sec'), /display:block/, 'a part is laid out as a block, so it can break');
+  assert.match(rule('.sheet'), /display:block/, 'a step card is a plain block, which WebKit can also split');
+  assert.match(print, /\.d-head,\.tl li,\.chg,\.top\{break-inside:avoid\}/, 'heading, history lines, dated changes and each title with its first block stay whole');
+  assert.match(print, /\.d-head\{break-after:avoid\}/, 'the step heading stays with what follows it');
+  assert.match(print, /\.top\.plan-start\{break-inside:auto;orphans:3/, 'the two heading lines share the first line of a check');
+  assert.match(print, /\.plan-start:has\(>\.first-written\)\{orphans:4\}/, 'the history caption leaves room for the actual check');
+  assert.ok(fs.readFileSync(pageOf('cedar-clinic'), 'utf8').includes('<div class="top"><h4>'), 'each part title is printed with its first block');
+});

@@ -62,7 +62,10 @@ generating the page or starting the PRD.
    The destination is optional and defaults to `docs/meeting-form.html` for this source. The command
    needs no packages or network access. If Node.js is missing, say so once, never install it, and give
    the person the Markdown form to fill or print.
-4. Open the page to type, or print it on A4 to write by hand. Signatures stay on paper. Use **Save** to
+4. Open the page to type, or print it on A4 to write by hand. Before handing over a printed or saved PDF,
+   look at all its pages side by side: no page more than a quarter empty except the last, and no question
+   or table row split across two pages. If a page fails, tell the person which pages and ask how to go on;
+   never shrink the writing or signature space to make it fit. Signatures stay on paper. Use **Save** to
    download `meeting-<n>-answers.md` for the next meeting number. When browser storage is available,
    typing returns for the same page path, project, client and meeting number. Save before using **Clear**,
    moving the page or changing the project or client name.

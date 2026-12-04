@@ -344,6 +344,7 @@ html:has(.r:not(#r0):checked),html:has(.r:not(#r0):checked) body{overflow:hidden
 .chg.latest{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
 .chg.unclear{border-inline-start-color:var(--muted);background:#f9f8f5}.chg.unclear time{color:var(--muted)}
 .d-body:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.print-head,.print-list-title{display:none}
 .pop{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
 .bg{position:absolute;inset:0;background:#14171a59;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
 .sheet{position:relative;display:flex;flex-direction:column;border-radius:26px;width:min(760px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
@@ -380,9 +381,16 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:12.5px}
 .d-head{padding:22px 20px 18px}.d-head h2{font-size:22px}.d-body{padding:4px 20px 8px}.pop{padding:10px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{html,body{overflow:visible!important}body{background:#fff}.here,.cols,footer,.bg,.x,.d-foot,.r{display:none!important}.meter{box-shadow:none}
-.pops .pop{display:block!important;position:static;padding:0;margin-top:10px}.sheet{animation:none;box-shadow:none;border:1px solid var(--line);border-radius:12px;max-height:none;break-inside:avoid}
-.d-body{overflow:visible;padding:0 20px}.d-head{background:#fff;padding:12px 20px 10px}.d-head h2{font-size:17px;margin:2px 0 6px}.state{font-size:11px;padding:3px 9px}
-.sec{padding:8px 0;gap:10px;grid-template-columns:24px 1fr}.ico{width:24px;height:24px;font-size:12px;border-radius:7px}.sec h4{margin:2px 0;font-size:10px}.sec p,.tl li{font-size:12.5px}}
+.pops .pop{display:block!important;position:static;padding:0;margin-top:0}header{margin-bottom:6mm}
+.sheet{display:block;overflow:visible;width:auto;animation:none;box-shadow:none;border:0;border-top:2px solid var(--ink);border-radius:0;max-height:none;margin-top:7mm;padding-top:1mm;break-inside:auto}.d-head,.tl li,.chg,.top{break-inside:avoid}.d-head{break-after:avoid}
+.d-body{overflow:visible;padding:0}.d-head{background:#fff;padding:6px 0 4px}.d-head h2{font-size:16px;margin:2px 0 6px}.state{font-size:11px;padding:3px 9px}
+.sheet>.d-head,.d-body>.sec:first-child>.ico{display:none}.d-body>.sec:first-child{padding-block-start:0}
+.print-head{display:block;margin-inline-start:-32px;margin-bottom:7px}.print-head .ico{position:absolute;inset-inline-start:0;top:calc(100% + 7px)}
+.top.plan-start{break-inside:auto;orphans:3;widows:2;font-size:12px;line-height:1.5}.plan-start:has(>.first-written){orphans:4}
+.plan-start>.print-head,.plan-start>h4,.plan-start>.first-written{display:inline-block;vertical-align:top;width:100%}.plan-start>.print-head{width:calc(100% + 32px)}.plan-start>p:not(.first-written){display:inline}
+.screen-list-title{display:none}.tl .print-list-title{display:block;margin-inline-start:-22px}
+.tl li:has(>.print-list-title):before{top:26px}.tl li:has(>.print-list-title):after{top:38px}
+.sec{display:block;position:relative;padding-block:7px;padding-inline:32px 0;break-inside:auto}.sec>.ico{position:absolute;inset-inline-start:0;top:7px}.ico{width:22px;height:22px;font-size:11px;border-radius:6px}.sec h4{margin:2px 0;font-size:9.5px}.sec p,.tl li{font-size:12px;line-height:1.5}}
 `;
 
 // Only adds the keyboard; taps work without it. Enter or Space opens a focused card, focus moves into the
@@ -409,8 +417,10 @@ function popup(s, i, total, L) {
   const U = L.ui;
   const checkChanges = s.changes.filter((c) => c.kind === 'check');
   const statusHistory = s.changes.filter((c) => c.kind === 'status');
-  const notes = s.notes.map((n) => `<li>${n.date ? `<time>${esc(n.date)}</time>` : ''}${esc(n.text)}</li>`).join('')
-    + statusHistory.map((c) => `<li class="ch"><time>${esc(U.statusOn(c.date))}</time>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}${c.why ? `<br><span class="small">${esc(U.because + c.why)}</span>` : ''}</li>`).join('');
+  // On paper only the first entry keeps the list title. The remaining entries can use the next page.
+  const listTitle = s.state === 'blocked' ? '' : `<h4 class="print-list-title">${esc(U.decisions)}</h4>`;
+  const notes = s.notes.map((n, index) => `<li>${index === 0 ? listTitle : ''}${n.date ? `<time>${esc(n.date)}</time>` : ''}${esc(n.text)}</li>`).join('')
+    + statusHistory.map((c, index) => `<li class="ch">${index === 0 && !s.notes.length ? listTitle : ''}<time>${esc(U.statusOn(c.date))}</time>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}${c.why ? `<br><span class="small">${esc(U.because + c.why)}</span>` : ''}</li>`).join('');
   const built = s.built ? `<p>${esc(s.built)}</p>`
     : `<p class="none">${esc(s.state === 'done' || s.state === 'check' ? U.noBuiltLine : U.noBuilt)}</p>`;
   // A changed check: the first wording stays readable (a change may only add to it); each change below it
@@ -418,7 +428,7 @@ function popup(s, i, total, L) {
   // An unclear entry is shown as written beside them, with the name of the line it sits under when that is
   // not the check. It never marks the check as replaced, and when it is the newest entry under the check,
   // "Latest" is left unsaid.
-  const first = checkChanges.length ? `<p class="small">${esc(U.firstWritten)}</p>` : '';
+  const first = checkChanges.length ? `<p class="small first-written">${esc(U.firstWritten)}</p>` : '';
   const shown = s.changes.filter((c) => c.kind !== 'status');
   const underCheck = shown.filter((c) => c.under === 'check');
   const changes = shown.map((c) => {
@@ -435,16 +445,25 @@ function popup(s, i, total, L) {
   const wait = s.state === 'blocked' ? `<div class="wait">${esc(U.wait + s.when)}</div>` : '';
   const decisions = notes ? `<ul class="tl">${notes}</ul>` : wait ? '' : `<p class="none">${esc(U.noDecisions)}</p>`;
   const extra = (s.covers ? `<p class="small">${esc(U.covers + s.covers)}</p>` : '') + (s.target ? `<p class="small">${esc(U.target + s.target)}</p>` : '');
+  // A part's title and its first block print together, so a title never ends a page alone (review round 2).
+  const top = (title, firstBlock) => `<div class="top"><h4>${esc(title)}</h4>${firstBlock}</div>`;
+  const decisionPart = notes && !wait ? `<h4 class="screen-list-title">${esc(U.decisions)}</h4>${decisions}`
+    : top(U.decisions, wait || decisions) + (wait ? decisions : '');
+  const checkP = `<p${checkChanges.length ? ' class="old"' : ''}>${esc(s.check)}</p>`;
   const prev = i > 1 ? `<label class="nav" for="r${i - 1}" tabindex="0">${U.prev} ${esc(U.step(i - 1))}</label>` : `<span class="nav off">${U.prev}</span>`;
   const next = i < total ? `<label class="nav" for="r${i + 1}" tabindex="0">${esc(U.step(i + 1))} ${U.next}</label>` : `<span class="nav off">${U.next}</span>`;
+  const number = `<span class="num">${esc(U.stepOf(s.n, total))}${s.delivery ? ` · ${esc(U.deliveryTag)}` : ''}</span>`;
+  const state = `<span class="state">${esc(U.state[s.state](s.when))}</span>`;
+  // On paper the step header and the part title each occupy one line box. Orphans keeps these
+  // lines, the optional history caption and the start of the check together. A long check can flow.
+  const paperHead = `<div class="d-head print-head">${number}<h2>${esc(s.title)}</h2>${state}<span class="ico">◎</span></div>`;
   return `<div class="pop s-${s.state}" id="p${i}" role="dialog" aria-modal="true" aria-labelledby="t${i}">`
     + `<label class="bg" for="r0" aria-hidden="true"></label><div class="sheet">`
     + `<div class="d-head"><label class="x" for="r0" tabindex="0" aria-label="${esc(U.close)}">×</label>`
-    + `<span class="num">${esc(U.stepOf(s.n, total))}${s.delivery ? ` · ${esc(U.deliveryTag)}` : ''}</span>`
-    + `<h2 id="t${i}">${esc(s.title)}</h2><span class="state">${esc(U.state[s.state](s.when))}</span></div>`
-    + `<div class="d-body" tabindex="0" role="region" aria-labelledby="t${i}"><div class="sec"><div class="ico">◎</div><div><h4>${esc(U.plan)}</h4>${first}<p${checkChanges.length ? ' class="old"' : ''}>${esc(s.check)}</p>${changes}${extra}</div></div>`
-    + `<div class="sec"><div class="ico">⚒</div><div><h4>${esc(U.built)}</h4>${built}${ran}</div></div>`
-    + `<div class="sec"><div class="ico">✎</div><div><h4>${esc(U.decisions)}</h4>${wait}${decisions}</div></div></div>`
+    + `${number}<h2 id="t${i}">${esc(s.title)}</h2>${state}</div>`
+    + `<div class="d-body" tabindex="0" role="region" aria-labelledby="t${i}"><div class="sec"><div class="ico">◎</div><div><div class="top plan-start">${paperHead}<h4>${esc(U.plan)}</h4>${first}${checkP}</div>${changes}${extra}</div></div>`
+    + `<div class="sec"><div class="ico">⚒</div><div>${top(U.built, built)}${ran}</div></div>`
+    + `<div class="sec"><div class="ico">✎</div><div>${decisionPart}</div></div></div>`
     + `<div class="d-foot">${prev}${next}</div></div></div>`;
 }
 

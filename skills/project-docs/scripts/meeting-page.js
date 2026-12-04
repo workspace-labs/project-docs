@@ -444,7 +444,7 @@ tbody th { font-weight: 600; color: var(--ink); }
   h1 { font-size: 25pt; }
   main:not([data-mode="whole"]) section { margin-block-start: 1rem; }
   main:not([data-mode="whole"]) .meeting-fields .field { margin-block: .5rem; }
-  h2, h3, legend { break-after: avoid; }
+  h2, h3 { break-after: avoid; }
   fieldset, .paper-keep, .field, tr, .signature-table, .timeline-table { break-inside: avoid; }
   input, textarea, .screen-only { display: none !important; }
   .only-paper, .paper-answer { display: block; }

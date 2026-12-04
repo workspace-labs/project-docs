@@ -1,6 +1,36 @@
 # How project-docs was tested
 
-**Last verified 2026-12-01 · Version 0.20.0** · 517 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64, with zero failures and zero skips.
+**Last verified 2026-12-04 · Version 0.20.1** · 569 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+
+## 0.20.1 — printed pages without gaps (2026-12-04)
+
+- The 0.20.0 baseline had 517 tests. This candidate adds one Plan print-rule test and 51 cases in
+  `tests/print-fill.test.js`. With only `pdfinfo` hidden, the stylesheet check passes and the other
+  50 cases skip with the missing command named. The command-line checker exits 2 and names it as well.
+- Chrome 158.0.8127.107 and system WebKit on macOS 27.2.1 printed 52 Plans at 10 and 15 mm on A4.
+  These include Cedar English and Arabic, Notes Digest, Study Timer, short and long decision histories,
+  extra notes, oversized checks and an entry recorded as written without a separate reason. All 284
+  sheets were portrait A4. The largest gap on an interior stock page was 19.05%, and the largest in
+  the whole Plan matrix was 20.08%. The first and last Plan pages are exempt from the gap limit.
+- Colour-only prints independently assigned the step headings, the first check text, part titles and
+  entries to sheets. Word positions matched the originals. No heading lost its first content and no
+  ordinary entry split. In each oversized check all 150 numbered sentences and the final marker appeared
+  once. Each of the 40 long-history entries kept its start and end markers on the same page.
+- Controls included a Letter sheet between A4 sheets, a middle page with 81% blank space above its first
+  text, a wrapped title with and without following content, and English and Arabic split entries. The old
+  Arabic extra-note print fails on pages 2 and 5. The complete as-written entry passes in both engines
+  at both margins. A different source supplied with a saved PDF requests visual review.
+- Both blank forms were printed at 10 and 15 mm and with their supplied 16 mm top, 15 mm side and 17 mm
+  bottom margins. At those three settings Chrome produced 6/7/7 pages in English and 6/6/6 in Arabic.
+  WebKit produced 8/9/9 in English and 8/8/8 in Arabic. Every count was the same as or lower than 0.20.0.
+  The Chrome print layout retained all 113 answer areas and 12 signature cells at their baseline dimensions.
+  The 50 native form pages matched 0.20.0 pixel for pixel at 96 dpi. On English WebKit page 7 at 10 mm the
+  checker requests inspection. The ruled writing space ends 23.51% above the printable foot.
+- In Chrome, all 24 screen comparisons against 0.20.0 had zero differing pixels. They cover English and
+  Arabic at 1280 and 390 px, the closed board, Steps 1 and 6 open, and blank and edited meeting forms.
+  All four example Plans and the sample form matched fresh generation. Only the four Plan fingerprints
+  changed in round 4. The example readers and Developer Maps matched 0.20.0.
+- The Safari application print dialog, Firefox, Linux and Windows were not run.
 
 ## 0.20.0 — Developer Map (2026-12-01)
 

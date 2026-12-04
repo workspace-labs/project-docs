@@ -244,7 +244,10 @@ cannot run a command (a chat in the browser), say so once and never install it; 
 - **After the Plan is approved, before anything is built:** make the page without asking and open it for
   the person. Then ask once: "Do you want the plan as a PDF?" Yes → print the page to `docs/plan.pdf`
   (with a browser you can drive, or tell the person: open the page, then Print, then Save as PDF). The PDF
-  is a copy of that day: make it once, never refresh it. No → no PDF.
+  is a copy of that day: make it once, never refresh it. No → no PDF. Before handing the PDF over, look at
+  all its pages side by side in one picture: no page more than a quarter empty except the first and the
+  last, and no step heading alone at the foot of a page. If a page fails, tell the person which pages and
+  ask how to go on.
 - **After every change to a step** (built, checked, waiting, settled, a new note): change `docs/plan.md`
   first, then run the script again.
 - **"Where are we?"**: run the script, open the page for the person, and answer in one line: the step you

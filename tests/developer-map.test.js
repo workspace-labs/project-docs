@@ -322,24 +322,25 @@ test('the four included Developer Maps match fresh generation', t => {
 });
 
 test('all existing example readers, Plan boards, and the meeting form keep their baseline bytes', () => {
-  // SHA-256 of the printed and screen deliverables at the 0.19.5 baseline.
+  // Reader fingerprints date to 0.19.5. The 0.20.1 form has one print-rule change. Round 4 updates
+  // only the four Plan hashes: the print headings now share a box with the first content or decision.
   const baseline = {
     'cedar-clinic-ar': {
       read: '05f157940044a92af491a57a7832873027483ea0d9aed4a874d926c95b31398a',
-      plan: '8cd2d63a9140d654447f04f6ecc295ddf47819de8965a40090097d69735c9e76',
+      plan: '3721a821f2399ab95aca19d0ec26cea7e5b2104a3ae8dfa0edd02da3271da341',
     },
     'cedar-clinic': {
       read: '92be74e86b69c17921947350da139e6225042a5a5d9a0809be0869724dcf62d7',
-      plan: '2f8ed8c997b763d22cde6e5f1902402be5889118344dc298d931d764550e7697',
-      'meeting-form': '823bae7207da84257f10b69269b676de52f7db16afec0cd3a7b5693c116e4edc',
+      plan: 'd952d4c25b10d54b45b7fcc3a31882599967b4bb2ac36564b027aba9a24f9f59',
+      'meeting-form': 'b46a3ad96ef73f3fcd3206efdebb5db6c2454f8d172b80ea7b398c98ded9ad1b',
     },
     'notes-digest': {
       read: '884e44df5019d132f8a063f3d3139fa9f7b095d35ac76095d2e443be48b423db',
-      plan: 'd3f1b0860e80ca75572d567295ebc0aa613f5a016972d085e9cfd331e46f0665',
+      plan: '0264bfba295bd308da368ab1d0d1522b0b317352ce2b2e8f821afd608c81a0e1',
     },
     'study-timer': {
       read: 'b2276b6d51af0ffea03a2696d1edcdc824d25882ec5c05236b517c9b19e4f3ba',
-      plan: '96433bcdb37c0cd22fc69f63dc4e54848ba8e5143d213a576d47512508d99e83',
+      plan: 'a7e91a6d4453fc4626ad4577831c38b19affab7bced5debacec4cd8e8b6d6368',
     },
   };
   for (const [name, hashes] of Object.entries(baseline)) {

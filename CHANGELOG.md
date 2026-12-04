@@ -2,6 +2,29 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.20.1] - 2026-12-04
+
+**Fixed.** A printed Plan can continue a decision list between entries. Each step number, title and
+status now share the page with the start of the check, including when a history caption comes first.
+A long check can continue on the next page. Part titles stay with their first content and ordinary
+dated entries stay whole. The Plan keeps its screen design. On paper the step card becomes a block
+under a rule, with 12 px body text and 16 px step titles (formerly 12.5 and 17 px).
+
+The blank teal meeting form has one print-rule change. Removing the keep-with-next rule from table
+legends lets long stages use the available space. The Plan and form guides ask the agent to inspect
+the printed pages and name any that need a decision. The form retains its writing and signature space.
+
+**Added.** The print checker measures each sheet's actual dimensions and the space above, between and below
+its text. It identifies headings and dated entries by tracing the source elements into a second print with
+matching word positions. This covers wrapped titles, status badges and Arabic as well as an entry recorded
+as written without a separate reason. Sparse form pages with visible writing space are flagged for inspection.
+The checker names missing Poppler commands, including `pdfinfo`.
+
+**Verification.** The 569 tests passed on Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64 with zero
+skips. Across 52 Chrome and native WebKit Plan prints at 10 and 15 mm, the largest eligible blank interval
+was 20.08%. All 24 desktop and phone comparisons matched 0.20.0 pixel for pixel. The Safari print dialog,
+Firefox, Linux and Windows were not run. See [the print results](TESTING.md#0201--printed-pages-without-gaps-2026-12-04).
+
 ## [0.20.0] - 2026-12-01
 
 **Added.** The offline Developer Map prints to A4 from the project’s documents. It shows the system,
