@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.21.0** · 600 tests (31 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.22.0** · 650 tests (50 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -80,7 +80,9 @@ None lines. These add no planning document or approval stage.
 English by default; **Arabic** turns every document, and the preview, right to left.
 
 After PRD or Handover approval, the skill makes a self-contained HTML page and offers an A4 PDF. The
-page keeps the approved document's words and stamp. See [how to make and print it](skills/project-docs/references/doc-page.md).
+client PRD uses a planner layout with a picture of the people and services linked to its requirements,
+when those relationships are recorded. Bold phrases can highlight a success measure. Handover uses
+its maintenance table and final-sheet credit. Both keep the approved document's words and stamp. See [how to make and print it](skills/project-docs/references/doc-page.md).
 
 Before Plan approval, the skill shows what the builder would still have to guess and where each answer
 or open choice belongs. Open `docs/read.html` to read the developer's documents (TRD, Design, Data, Security) as Drawing Sheets, with diagrams,

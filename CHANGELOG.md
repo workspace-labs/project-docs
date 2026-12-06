@@ -2,6 +2,15 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.22.0] - 2026-12-06
+
+The client PRD replaces the 0.21.0 shared document look and requirements table with the approved
+planner layout. English and Arabic pages show numbered checks, before-and-after workflows, dated
+milestones, success cards and the original approval. An optional picture records which users and
+outside services link to each requirement. The generator uses those links for its drawing and tags.
+The month uses a local handwritten face when available and a bundled open font elsewhere. Handover
+retains its 0.21.0 design and output.
+
 ## [0.21.0] - 2026-12-04
 
 **Added.** Approved PRDs and Handover documents can be shared as A4 PDFs in the approved project

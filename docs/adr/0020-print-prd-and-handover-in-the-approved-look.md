@@ -2,6 +2,7 @@
 
 - Status: Accepted (by the owner, 2026-12-04)
 - Date: 2026-12-04
+- PRD design superseded by [0021](0021-client-prd-planner.md) on 2026-12-06. The Handover decision remains in force.
 
 ## Context
 

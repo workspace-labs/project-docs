@@ -6,8 +6,20 @@ A small website where patients of Cedar Family Clinic book, move and cancel thei
 or a computer. The front desk sees each day's visits in one list and can add a visit for a patient who
 calls in.
 
+## The picture
+- **Product**: The website
+- **Patients**: phone or computer
+  - M1: Book a visit (a doctor, a day, a free 20-minute slot)
+  - M2: Move or cancel (their own visit, up to two hours before)
+  - M3: Reminder
+- **Front desk staff**: at the clinic
+  - M4: The day's list (every visit, by doctor, in time order)
+  - M5: Add, move or cancel (a visit for any patient who calls)
+- **Outside, waiting**: Text messages
+  - M3: Reminder
+
 ## Why
-Today every booking goes through the front desk by phone. Mornings are spent answering calls, patients
+Today **every booking goes through the front desk by phone**. Mornings are spent answering calls, patients
 wait on hold, and missed visits are only found out when the patient does not come.
 
 ## Who it's for
@@ -58,9 +70,9 @@ wait on hold, and missed visits are only found out when the patient does not com
 - **Risk:** no text-message service keeps data in the country; then reminders (M3) wait.
 
 ## How we know it worked
-- A patient books a visit on a phone in under two minutes, without help.
-- On a normal morning, the front desk takes at least half as many booking calls as before.
-- No two patients are ever booked into the same doctor's time.
+- A patient books a visit on a phone in **under two minutes**, without help.
+- On a normal morning, the front desk takes at least **half as many** booking calls as before.
+- **No two patients** are ever booked into the same doctor's time.
 
 ## Dates and budget
 - **Dates:**
@@ -68,5 +80,5 @@ wait on hold, and missed visits are only found out when the patient does not com
   - First version they try (prototype): 2026-10-10 (can move).
   - Acceptance test (UAT): 2026-11-16 (can move).
   - Handover / go-live: 2026-11-30 (fixed).
-  - The winter season starts in December. If go-live slips, the front desk keeps taking all bookings by phone during the busy season.
+  - **The winter season starts in December.** If go-live slips, the front desk keeps taking all bookings by phone during the busy season.
 - **Budget:** the clinic pays the builder's hours; the server is the clinic's own. It covers the prototype and the tests.

@@ -49,24 +49,36 @@ function render(source, file) {
   const doc = readDoc(source, kind, file);
   const { name, purpose, project } = labels[lang][kind];
   const projectName = doc.title.slice(names[lang].length + 2);
+  if (kind === 'prd') {
+    const { layout } = require('./prd-planner');
+    const { fontCss } = require('./prd-planner-fonts');
+    const css = fontCss(lang) + '\n' + fs.readFileSync(path.join(__dirname, 'prd-planner.css'), 'utf8');
+    const print = fs.readFileSync(path.join(__dirname, 'prd-planner-print.js'), 'utf8');
+    return page(lang, doc.title, css, print, layout(doc, lang, projectName));
+  }
   const css = stylesheet();
   const print = fs.readFileSync(path.join(__dirname, 'doc-page-print.js'), 'utf8');
-  const policy = `default-src 'none'; style-src 'sha256-${hash(css)}'; script-src 'sha256-${hash(print)}'; font-src data:; base-uri 'none'; form-action 'none'`;
   const stamp = doc.version ? '<p class="stamp">' + esc(doc.version) + '</p>\n' : '';
   const format = text => prose(text, lang);
   const change = text => changed.test(text) ? '<p class="change">' + esc(text) + '</p>' : '<p>' + format(text) + '</p>';
   const blocks = nodes => renderBlocks(nodes, format, change)
     .replace(/<td>([+−-]?\p{Nd}+(?:[.,٫٬]\p{Nd}+)*)<\/td>/gu, '<td class="numeric">$1</td>');
   const sections = renderSections(doc.sections, kind, lang, withoutTbdStyle, format, blocks);
-  return '<!doctype html>\n<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') +
-    '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
-    generator + '\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">\n' +
-    '<title>' + esc(doc.title) + '</title><style>' + css + '</style></head>\n' +
-    '<body><main class="project-document document" data-document-name="' + esc(name) + '">\n' +
+  return page(lang, doc.title, css, print,
+    '<main class="project-document document" data-document-name="' + esc(name) + '">\n' +
     '<header class="document-heading"><h1 class="document-title">' + esc(name) + '</h1>' +
     '<span class="document-purpose">' + esc(purpose) + '</span></header>\n' +
     direction('<p class="document-project">' + esc(project) + ': <strong>' + withoutTbdStyle(projectName) +
-      '</strong></p>\n' + stamp + sections, lang) + '\n<footer class="document-credit" dir="ltr">WorkSpace Labs</footer>\n</main>\n' +
+      '</strong></p>\n' + stamp + sections, lang) + '\n<footer class="document-credit" dir="ltr">WorkSpace Labs</footer>\n</main>');
+}
+
+function page(lang, title, css, print, body) {
+  const policy = `default-src 'none'; style-src 'sha256-${hash(css)}'; script-src 'sha256-${hash(print)}'; font-src data:; base-uri 'none'; form-action 'none'`;
+  return '<!doctype html>\n<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') +
+    '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    generator + '\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">\n' +
+    '<title>' + esc(title) + '</title><style>' + css + '</style></head>\n' +
+    '<body>' + body + '\n' +
     '<script>' + print + '</script>\n' + ending;
 }
 

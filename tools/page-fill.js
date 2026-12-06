@@ -202,24 +202,25 @@ function inspect(src, { margin, kind, pdf }) {
     const type = kind || kindOf(html), document = type === 'document';
     const furniture = document && html.includes('data-document-name=') && html.includes('.document-sheet-footer');
     const result = check(pdf, { kind: type, margins, work, furniture });
-    const marks = markSource(html, { document });
+    const planner = document && /<main class="project-document planner"/.test(html);
+    const marks = markSource(html, { document, planner });
     if (result.pages.every((p) => p.size) && (document || (result.pages.length > 1 && marks.groups.some((g) => g.role !== 'body')))) {
       const native = /Quartz|WebKit/i.test(result.producer);
       const painted = path.join(work, 'marked.pdf');
       // WKPrintOperation takes its paper and margins from NSPrintInfo; Chrome uses the page rule.
       const override = own && margin != null ? pageRule(margin) : '';
       renderCopy(marks.html, (native ? override : pageRule(used)) + marks.css, painted, native ? 'webkit' : 'chrome');
-      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native });
+      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native, planner });
       if (!matched && native && override) {
         // A native caller may have specified only NSPrintInfo margins and kept the source CSS.
         const unchangedCSS = path.join(work, 'native-paper.pdf');
         renderCopy(marks.html, marks.css, unchangedCSS, 'webkit');
-        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native });
+        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native, planner });
       } else if (!matched && !native) {
         // A saved Chrome PDF can get its paper and margins from the print settings instead of CSS.
         const paper = path.join(work, 'paper.pdf');
         renderCopy(marks.html, override + marks.css, paper, 'chrome-paper');
-        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document });
+        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document, planner });
       }
       if (!matched) result.pages[0].reviews.push(document
         ? 'the source reprint has different pagination; check headings, table rows and the credit visually'

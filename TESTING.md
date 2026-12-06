@@ -1,6 +1,27 @@
 # How project-docs was tested
 
-**Last verified 2026-12-05 · Version 0.21.0** · 600 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+**Last verified 2026-12-06 · Version 0.22.0** · 650 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+
+## 0.22.0 — the client PRD in the planner look (2026-12-06)
+
+The planner cases cover both languages, the old 0.2.2 PRD, a Draft, exact date rows and their
+plain-text fallback, visible source headings and values, and word-for-word bold success measures.
+They exercise shared user/service links and physical-line refusals before replacement. Chrome
+measures the rendered boxes and glyphs at the smallest and largest supported picture sizes,
+including a four-digit requirement number.
+
+Chrome and native macOS WebKit each printed 44 A4 sheets across ten files at 10 and 15 mm:
+both Cedar examples (four sheets each), Notes Digest, Study Timer and the 72-record long fixture.
+The largest non-final blank interval was 22.56% in Chrome and 23.11% in WebKit. The printed
+row, card, heading and credit checks passed. The Arabic footer test compares the visible folio
+with a separately typeset numbered font specimen. A separate raster check tests the yellow marker
+and rejects a dark band across it. PDF extraction can reorder or misidentify
+joined Playpen glyphs. The test checks the ink in each half of each footer.
+
+The fallback probe made the first-choice month family unavailable in a temporary copy. The PDF
+font inventory and rendered header identified Dancing Script and Rakkas. Both Cedar Handover files
+regenerated to their 0.21.0 SHA-256 values. Repeating the Cedar reader and Developer Map generators
+also reproduced their original files.
 
 ## 0.21.0 — printable PRD and Handover (2026-12-04)
 

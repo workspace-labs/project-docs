@@ -14,7 +14,7 @@ const clean = (text) => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) 
 
 // The generated pages use explicit closing tags. Keep tags and text intact, including quoted
 // attributes and raw script/style contents. A descendant of a dated entry shares its entry's ID.
-function markSource(html, { document = false } = {}) {
+function markSource(html, { document = false, planner = false } = {}) {
   const tokens = html.match(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*\b(?:[^>"']|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi) || [];
   const stack = [], groups = [], rules = [];
   for (const [index, token] of tokens.entries()) {
@@ -31,6 +31,7 @@ function markSource(html, { document = false } = {}) {
       const tableHead = document && (tag === 'thead' || parent?.tableHead);
       let scope = parent?.scope;
       if (document && !scope && classes.includes('document-credit')) scope = { role: 'credit' };
+      if (planner && !scope && classes.includes('planner-atomic')) scope = { role: 'card' };
       if (document && !scope && tag === 'tr' && !tableHead) scope = { role: 'row' };
       const heading = document ? /^h[1-6]$/.test(tag) : /^h[2-4]$/.test(tag);
       if (scope?.role !== 'title' && (classes.includes('d-head') || classes.includes('first-written') || heading)) scope = { role: 'title' };
@@ -91,7 +92,7 @@ function sameWordPositions(original, copy, nativeDocument = false) {
   });
 }
 
-function checkBoundaries(pdf, painted, groups, pages, margins, { document = false, native = false } = {}) {
+function checkBoundaries(pdf, painted, groups, pages, margins, { document = false, native = false, planner = false } = {}) {
   if (!sameWordPositions(wordPositions(pdf), wordPositions(painted), document && native)) return false;
   const xml = execFileSync('pdftohtml', ['-xml', '-i', '-zoom', '1', '-noroundcoord', '-stdout', painted], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const colours = new Map(groups.map((g) => [colour(g.id), g]));
@@ -116,7 +117,7 @@ function checkBoundaries(pdf, painted, groups, pages, margins, { document = fals
       : 'the source marks could not be read; check heading and entry boundaries visually');
     return true;
   }
-  if (document) checkDocument(groups, found, creditLines, pages);
+  if (document) checkDocument(groups, found, creditLines, pages, planner);
   // Hidden screen cards have no printed colour. Walk visible groups in source order: a badge
   // belongs to its step header, and another heading cannot satisfy the first-content requirement.
   let firstBodyPage;
@@ -138,26 +139,37 @@ function checkBoundaries(pdf, painted, groups, pages, margins, { document = fals
   return true;
 }
 
-function checkDocument(groups, found, creditLines, pages) {
+function checkDocument(groups, found, creditLines, pages, planner) {
   const credits = groups.filter((g) => g.role === 'credit');
   const last = pages[pages.length - 1];
   if (credits.length !== 1 || credits[0].label !== 'WorkSpace Labs') {
     last.problems.push('needs a single “WorkSpace Labs” credit');
   }
-  if (!creditLines.some((line) => line.number === last.page)) last.problems.push('is missing the last-page credit');
-  else if (!creditLines.filter((line) => line.number === last.page).every((line) => line.nearFoot)) {
-    last.problems.push('has its credit above the foot of the last page');
-  }
-  for (const line of creditLines) {
-    if (line.number !== last.page) pages[line.number - 1].problems.push('has a credit before the last page');
+  if (planner) {
+    for (const sheet of pages) {
+      const onSheet = creditLines.filter(line => line.number === sheet.page);
+      if (!onSheet.length) sheet.problems.push('is missing its planner footer credit');
+      else if (onSheet.some(line => !line.nearFoot)) sheet.problems.push('has a planner credit above its footer');
+    }
+  } else {
+    if (!creditLines.some((line) => line.number === last.page)) last.problems.push('is missing the last-page credit');
+    else if (!creditLines.filter((line) => line.number === last.page).every((line) => line.nearFoot)) {
+      last.problems.push('has its credit above the foot of the last page');
+    }
+    for (const line of creditLines) {
+      if (line.number !== last.page) pages[line.number - 1].problems.push('has a credit before the last page');
+    }
   }
   for (const group of groups) {
-    if (group.role !== 'row' && group.role !== 'title') continue;
+    if (!['row', 'card', 'title'].includes(group.role)) continue;
     const sheets = found.get(group);
-    if (!sheets) pages[0].reviews.push(`could not locate the printed ${group.role === 'row' ? 'table row starting with' : 'title'} “${group.label}”`);
-    else if (group.role === 'row' && sheets.size > 1) {
+    if (!sheets) {
+      const label = {row: 'table row starting with', card: 'planner card starting with', title: 'title'}[group.role];
+      pages[0].reviews.push('could not locate the printed ' + label + ' “' + group.label + '”');
+    }
+    else if (group.role !== 'title' && sheets.size > 1) {
       const lastSheet = Math.max(...sheets);
-      for (const sheet of sheets) if (sheet < lastSheet) pages[sheet - 1].problems.push('splits a table row across the page break');
+      for (const sheet of sheets) if (sheet < lastSheet) pages[sheet - 1].problems.push(group.role === 'card' ? 'splits a planner card or date row across the page break' : 'splits a table row across the page break');
     }
   }
 }

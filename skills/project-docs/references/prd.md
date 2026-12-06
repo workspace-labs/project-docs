@@ -1,6 +1,6 @@
 # The PRD: what we build and why
 
-The first document, and the one everything after it builds on. It is short (about one page) and holds no
+The first document, and the one everything after it builds on. It holds no
 technology: if the person names a tool or a language, note it for the TRD and keep it out of the PRD.
 
 ## Contents
@@ -97,9 +97,25 @@ approves the rest while a check is open, record it as `TBD` in the PRD with that
 After the PRD is stamped Approved, make `docs/prd.html` and offer the person a PDF of this version.
 Follow [the print instructions](doc-page.md) to make the page and check the PDF before sharing it.
 
+### Drawing the optional picture
+
+Draft the picture from the person's own answers. Read each user, requirement link, outside service
+and approval state back with the rest of the PRD. Omit the picture if those facts are unavailable.
+Use one product first, then one to four named kinds of user and up to three outside services. Use
+**Outside** for a confirmed service and **Outside, waiting** for a pending approval. Each group has
+at least one link, indented by two spaces. Link all three to eight current requirements. Several
+groups can share a requirement by repeating its number and exactly the same caption. A caption may
+end with a parenthesized detail. Keep labels short enough to fit the drawing. A refusal names the
+source line. Correct that line and regenerate the page.
+
+Bold an exact phrase when the person wants it highlighted. Under **How we know it worked**, its bold
+words also supply the large line on that card. Under **Dates:**, give each agreed date a nested
+line such as `- Go-live: 2026-11-30 (fixed).` or `- Prototype: 2026-11-16 (can move).`
+Other nested lines print in their original order below the date rows.
+
 ## The document
 
-Write exactly these headings, in this order. Number the "must do" lines `M1`, `M2` and so on: the Plan
+Write exactly these headings, in this order. **The picture** is optional. Omit its entire section when the person has not supplied the relationships. Number the "must do" lines `M1`, `M2` and so on: the Plan
 names them, so a number never changes once the PRD is approved (a dropped line is struck through, not
 renumbered).
 
@@ -118,6 +134,14 @@ sequence and can still start with a disposable screen prototype when it helps. T
 
 ## What it is
 <Two or three sentences.>
+
+## The picture
+- **Product**: <product name>
+- **<kind of user>**: <where they use it>
+  - M1: <short caption>
+  - M2: <short caption>
+- **Outside, waiting**: <service name>
+  - M3: <short caption>
 
 ## Why
 <The problem it solves, and what goes wrong without it.>
@@ -142,6 +166,8 @@ sequence and can still start with a disposable screen prototype when it helps. T
 - **M1.** <The user can …>
   - Check: <a step anyone can try, and what they see>
 - **M2.** <…>
+  - Check: <…>
+- **M3.** <…>
   - Check: <…>
 
 ## What it will NOT do
@@ -185,12 +211,29 @@ for themselves writes under **من يقرر** one line, `- **المالك**: <م
 عند تطوير مشروع قائم، اسأل عن المواعيد والميزانية بعد أن يقرر الشخص ما سيفعله بكل ثغرة وكل ملاحظة
 من فحص سلامة المشروع.
 
+قسم **الصورة** اختياري. اكتب مسودته من إجابات الشخص واقرأ عليه كل مستخدم وعلاقته بالمتطلبات
+وكل خدمة وحالة اعتمادها مع بقية الوثيقة. احذف القسم إذا لم تُعرف العلاقات. ابدأ بالمنتج، ثم نوع
+إلى أربعة أنواع من المستخدمين، وصفر إلى ثلاث خدمات. اكتب **خدمة خارجية** للخدمة المعتمدة أو
+**خدمة خارجية، بانتظار الموافقة** للخدمة المعلّقة. اربط كل متطلب من ثلاثة إلى ثمانية متطلبات
+برقمه ووصف قصير بعد مسافتين وشرطة. عند اشتراك أكثر من جهة، كرر الرقم والوصف حرفيًا.
+يصبح النص الغامق في معيار النجاح عنوان بطاقته. مثال الموعد المحدد
+`- التسليم: 2026-11-30 (ثابت).` والمرن `- تجربة النموذج: 2026-11-16 (قابل للتغيير).`
+تظهر بقية سطور المواعيد أسفل الصفوف بحسب ترتيبها.
+
 ```markdown
 # متطلبات المنتج (PRD): <اسم المشروع>
 > الإصدار 1 · مسودة
 
 ## ما هو
 <جملتان أو ثلاث.>
+
+## الصورة
+- **المنتج**: <اسم المنتج>
+- **<نوع المستخدم>**: <أين يستخدمه>
+  - M1: <وصف قصير>
+  - M2: <وصف قصير>
+- **خدمة خارجية، بانتظار الموافقة**: <اسم الخدمة>
+  - M3: <وصف قصير>
 
 ## لماذا
 <المشكلة التي يحلها، وما الذي يتعثر من دونه.>
@@ -215,6 +258,8 @@ for themselves writes under **من يقرر** one line, `- **المالك**: <م
 - **M1.** <يستطيع المستخدم …>
   - الفحص: <خطوة يستطيع أي أحد تجربتها، وما يراه>
 - **M2.** <…>
+  - الفحص: <…>
+- **M3.** <…>
   - الفحص: <…>
 
 ## ما لن يفعله

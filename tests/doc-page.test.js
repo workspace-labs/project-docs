@@ -42,10 +42,14 @@ for (const [example, name, lang] of examples) {
     const body = html.split('<body>')[1];
     const sourceTitle = source.match(/^# (.+)$/m)[1];
     const project = sourceTitle.slice(sourceTitle.indexOf(': ') + 2);
-    const title = name === 'prd' ?
-      (lang === 'ar' ? 'وثيقة المتطلبات (PRD)' : 'Product Requirements (PRD)') :
-      (lang === 'ar' ? 'وثيقة التسليم وما بعده' : 'Handover');
     assert.equal(text(html.match(/<title>(.+?)<\/title>/)[1]), sourceTitle);
+    if (name === 'prd') {
+      assert.ok(body.includes('class="project-document planner"'));
+      assert.ok(text(body).includes(project));
+      assert.ok(text(body).includes(source.match(/^> (.+)$/m)[1]));
+      return; // The planner tests check each source field and each printed folio.
+    }
+    const title = lang === 'ar' ? 'وثيقة التسليم وما بعده' : 'Handover';
     assert.ok(body.includes(`<h1 class="document-title">${title}</h1>`));
     assert.equal(text(body.match(/<p class="document-project">(.+?)<\/p>/)[1]), (lang === 'ar' ? 'المشروع: ' : 'Project: ') + project);
     assert.deepEqual([...body.matchAll(/<h2>(.*?)<\/h2>/g)].map(match => text(match[1])),
@@ -72,21 +76,24 @@ for (const lang of ['en', 'ar']) {
     const history = ar ? 'تغيّر في 2026-12-04: من خيار إلى آخر، لأن الموعد تغير.' :
       'Changed 2026-12-04: before → after, because the date moved.';
     const source = `# ${title}\n\n## ${today}\n1. FIRST\n\n## ${after}\n1. NEXT\n\n## ${section}\n` +
-      `- **M14.** Must keep \`field\` exactly.\n  - ${check} First action.\n    Second line.\n  - ${history}\n` +
+      `- **M14.** Must keep \`field\` exactly.\n  - ${check} First **action**.\n    Second line says \`${check}\`.\n  - ${history}\n` +
       '- **M15.** If the check is absent, keep the list item.\n\n' +
       `## Extra\n- **M16.** Looks like a requirement outside its section.\n  - ${check} Leave this as written.\n`;
     const body = fs.readFileSync(generate(scratch(t, 'prd', source)), 'utf8').split('<body>')[1];
-    const pair = body.match(/<div class="document-pair">([\s\S]*?)<\/div>/)[1];
-    assert.deepEqual([...pair.matchAll(/<section class="document-column"><h2>([^<]*)<\/h2>/g)].map(m => m[1]), [today, after]);
-    assert.match(pair, /FIRST[\s\S]+NEXT/);
-    const row = body.match(/<table class="document-requirements">([\s\S]+?)<\/table>/)[1];
-    assert.match(row, /<td class="requirement-id" dir="ltr">M14\.<\/td>/);
-    assert.match(row, /<strong class="requirement-text">Must keep <code>field<\/code> exactly\.<\/strong>/);
-    assert.ok(text(row).includes(check + ' First action. Second line.'));
-    assert.equal(text(row.match(/<p class="change">(.+?)<\/p>/)[1]), history);
-    assert.doesNotMatch(row, /M15|M16/);
-    assert.match(body, /<ul><li><p><strong>M15\.<\/strong>/);
-    assert.match(body, /<ul><li><p><strong>M16\.<\/strong>/);
+    const content = body.split('<script>')[0];
+    assert.ok(text(content).includes(today));
+    assert.ok(text(content).includes(after));
+    assert.match(content, /FIRST[\s\S]+NEXT/);
+    assert.match(content, /<small dir="ltr">M14\.<\/small>/);
+    assert.match(content, /<p class="rq">Must keep <code>field<\/code> exactly\.<\/p>/);
+    const titleOfCheck = ar ? 'كيف نفحصه' : 'How we check it';
+    assert.equal(content.match(/<div class="leaf check">([\s\S]*?)<\/div>/)[1],
+      `<span class="cap">${titleOfCheck}</span> First <strong>action</strong>. Second line says <code>${check}</code>.`);
+    assert.ok(text(content).includes(check + ' Leave this as written.'));
+    assert.equal(text(content.match(/<p class="change">(.+?)<\/p>/)[1]), history);
+    assert.match(content, /<b>M15\.<\/b> If the check is absent/);
+    assert.match(content, /<b>M16\.<\/b> Looks like a requirement outside/);
+    assert.equal((content.match(/class="box requirement planner-atomic"/g) || []).length, 1);
   });
 }
 

@@ -14,8 +14,13 @@ licence files sit next to them in `skills/project-docs/assets/preview/fonts/`.
 | Manrope | The Manrope Project Authors (github.com/googlefonts/manrope) |
 | IBM Plex Mono | IBM Corp., Reserved Font Name "Plex" |
 
-The printable PRD and Handover use Alexandria by The Alexandria Project Authors
+The printable Handover uses Alexandria by The Alexandria Project Authors
 (github.com/Gue3bara/Alexandria). The static font weights come from the Google Fonts variable file.
 The SIL Open Font License 1.1 sits next to them in `skills/project-docs/assets/document/fonts/`.
+
+The client PRD embeds Patrick Hand, Playfair Display Italic and Dancing Script in English, and
+Playpen Sans Arabic, Figtree and Rakkas in Arabic. Each family's original SIL Open Font License 1.1
+and copyright credit are beside its font in `skills/project-docs/assets/document/fonts/`. The month
+can use a locally installed Snell Roundhand or Waseem. Only their family names appear in the stylesheet.
 
 Everything else in this repository is MIT licensed (see `LICENSE`).

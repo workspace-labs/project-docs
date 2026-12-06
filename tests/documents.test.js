@@ -253,7 +253,10 @@ for (const [lang, L] of Object.entries(LANGS)) {
         assert.ok(lines[0].startsWith(titlePrefix), `title must start with "${titlePrefix}"`);
         assert.match(shape[1], L.stamp, 'the template itself must show a valid stamp');
         assert.match(lines[1], L.stamp, 'line 2 must be the stamp');
-        assert.deepStrictEqual(headings(lines), headings(shape));
+        const actual = headings(lines);
+        const picture = lang === 'ar' ? '## الصورة' : '## The picture';
+        const expected = headings(shape).filter(h => h !== picture || actual.includes(h));
+        assert.deepStrictEqual(actual, expected);
       });
     }
   }
@@ -1101,7 +1104,7 @@ test('the stamp rules reject a broken stamp', () => {
 // What an older approved PRD lacks under today's template: missing headings, and must-do lines with no check.
 function upgradeGaps(prd, L) {
   const have = headings(prd.split('\n'));
-  const gaps = headings(template('prd.md', L.templateHeading)).filter((h) => !have.includes(h));
+  const gaps = headings(template('prd.md', L.templateHeading)).filter((h) => !['## The picture', '## الصورة'].includes(h) && !have.includes(h));
   const lines = section(prd, L.s.must).split('\n');
   lines.forEach((line, i) => {
     const m = line.match(/^- \*\*(M\d+)\.\*\*/);

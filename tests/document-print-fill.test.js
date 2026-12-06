@@ -41,7 +41,9 @@ function print(source, margin, engine, dir) {
   return pdf;
 }
 
-function checkPrinted(pdf, source, margin) {
+function checkPrinted(pdf, source, margin, engine, dir) {
+  const html = fs.readFileSync(source, 'utf8');
+  const planner = html.includes('<main class="project-document planner"');
   const result = measurePdf(pdf, { source, margin });
   const problems = failures(result).flatMap(page =>
     [...page.problems, ...page.reviews].map(failure => `page ${page.page} ${failure}`));
@@ -51,21 +53,25 @@ function checkPrinted(pdf, source, margin) {
   // Check the literal credit in the unaltered PDF, independently of the colour-marked boundary check.
   const sheets = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).trimEnd().split('\f');
   assert.equal(sheets.length, result.pages.length);
-  assert.deepEqual(sheets.map((page) => (page.match(/WorkSpace\s+Labs/g) || []).length), sheets.map((_, i) => i === sheets.length - 1 ? 1 : 0));
+  assert.deepEqual(sheets.map((page) => (page.match(/WorkSpace\s+Labs/g) || []).length), sheets.map((_, i) => planner || i === sheets.length - 1 ? 1 : 0));
 
   const bounds = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
-  const last = bounds.split('<page ').at(-1);
-  const creditY = Number(last.match(/<word [^>]*?yMin="([\d.]+)"[^>]*>WorkSpace<\/word>/)?.[1]);
-  const paperHeight = Number(last.match(/height="([\d.]+)"/)?.[1]);
-  assert.ok(creditY >= paperHeight - (margin + 10) * 72 / 25.4 && creditY <= paperHeight - margin * 72 / 25.4,
-    'the printed credit begins in the bottom ten millimetres of the final printable area');
-
-  const html = fs.readFileSync(source, 'utf8');
+  const pages = bounds.split('<page ').slice(1);
+  for (const last of (planner ? pages : pages.slice(-1))) {
+    const creditY = Number(last.match(/<word [^>]*?yMin="([\d.]+)"[^>]*>WorkSpace<\/word>/)?.[1]);
+    const paperHeight = Number(last.match(/height="([\d.]+)"/)?.[1]);
+    assert.ok(creditY >= paperHeight - (margin + 10) * 72 / 25.4 && creditY <= paperHeight - margin * 72 / 25.4,
+      'the printed credit begins in the bottom ten millimetres of the final printable area');
+  }
   const arabic = /<html lang="ar"/.test(html);
   const name = html.match(/data-document-name="([^"]+)"/)?.[1];
   assert.ok(name);
   // Poppler can place RTL punctuation and spaces on either side of a run.
   const printedWords = value => value.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
+  if (planner && arabic) {
+    require('./fixtures/planner-folio-proof.cjs')({pdf, html, count:sheets.length, margin, engine, dir, print, assert});
+    return sheets.join('\n');
+  }
   for (const [i, sheet] of sheets.entries()) {
     const number = arabic ? `صفحة ${i + 1} من ${sheets.length}` : `Page ${i + 1} of ${sheets.length}`;
     const footer = sheet.split('\n').map(printedWords).find(line => line.includes(printedWords(number)));
@@ -80,11 +86,17 @@ const documents = [
 ];
 for (const [engine, skip] of printers) {
   for (const [example, name] of documents) {
-    test(`${engine} prints ${example} ${name} on A4 at 10 and 15 mm with one credit at the last sheet foot`, { skip }, (t) => {
+    test(`${engine} prints ${example} ${name} on A4 at 10 and 15 mm with its document-specific footer`, { skip }, (t) => {
       const dir = scratch(t);
       const source = path.join(dir, `${name}.html`);
       fs.copyFileSync(path.join(examples, example, 'docs', `${name}.html`), source);
-      for (const margin of [10, 15]) checkPrinted(print(source, margin, engine, dir), source, margin);
+      for (const margin of [10, 15]) {
+        const pdf = print(source, margin, engine, dir);
+        checkPrinted(pdf, source, margin, engine, dir);
+        if (name === 'prd' && example.startsWith('cedar-clinic')) {
+          assert.equal(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m)[1], '4');
+        }
+      }
     });
   }
 
@@ -95,7 +107,7 @@ for (const [engine, skip] of printers) {
     fs.copyFileSync(fixture, input);
     execFileSync(process.execPath, [path.join(SKILL, 'scripts', 'doc-page.js'), input], { stdio: 'pipe' });
     for (const margin of [10, 15]) {
-      const printText = checkPrinted(print(source, margin, engine, dir), source, margin);
+      const printText = checkPrinted(print(source, margin, engine, dir), source, margin, engine, dir);
       assert.deepEqual((printText.match(/LPRD\d{3}Z/g) || []).sort(), Array.from({ length: 72 }, (_, i) => `LPRD${String(i + 1).padStart(3, '0')}Z`));
       assert.equal((printText.match(/LPRDENDZ/g) || []).length, 1);
     }
@@ -150,3 +162,33 @@ test('the project-document checker catches an actual table row split across two 
   assert.ok(result.pages.length > 1);
   assert.ok(result.pages.some((p) => p.problems.includes('splits a table row across the page break')));
 });
+
+for (const [engine, skip] of printers) {
+  test(engine + ' prints the yellow marker without opaque dark bands', {skip}, (t) => {
+    const dir = scratch(t), docs = path.join(dir,'docs'); fs.mkdirSync(docs);
+    const input = path.join(docs,'prd.md');
+    fs.writeFileSync(input,'# PRD: Marked words\n> v1 · Draft\n\n## What it is\nPaper **MARKER999** paper.\n');
+    const html = require(path.join(SKILL,'scripts/doc-page')).generate(input);
+    const pdf = print(html,10,engine,dir);
+    const xml = execFileSync('pdftotext',['-bbox',pdf,'-'],{encoding:'utf8'});
+    const bounds = xml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">MARKER999<\/word>/);
+    assert.ok(bounds,'the print contains the marked word');
+    const [x,y,r,b] = bounds.slice(1).map(v => +v * 2);
+    const w = Math.floor(r-x), h = Math.ceil(b-y)+4;
+    const rgb = execFileSync('pdftoppm',['-singlefile','-f','1','-r','144','-x',String(Math.floor(x)),
+      '-y',String(Math.floor(y)-2),'-W',String(w),'-H',String(h),pdf]);
+    const pixels = rgb.subarray(rgb.indexOf(Buffer.from('\n255\n'))+5);
+    let yellow = 0, longestDarkRun = 0;
+    for (let row = 0; row < h; row++) {
+      let run = 0;
+      for (let col = 0; col < w; col++) {
+        const i = 3*(row*w+col), red = pixels[i], green = pixels[i+1], blue = pixels[i+2];
+        if (red>220 && green>190 && green<247 && blue<195 && red-blue>45) yellow++;
+        run = Math.max(red,green,blue)<70 ? run+1 : 0;
+        longestDarkRun = Math.max(longestDarkRun,run);
+      }
+    }
+    assert.ok(yellow > .1*w*h,'yellow ink appears behind the word');
+    assert.ok(longestDarkRun < .5*w, 'a dark band spans '+longestDarkRun+' of '+w+' pixels');
+  });
+}
