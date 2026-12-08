@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.22.0** · 650 tests (50 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.23.0** · 651 tests (1 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 

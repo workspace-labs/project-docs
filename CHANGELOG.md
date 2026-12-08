@@ -2,6 +2,19 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.23.0] - 2026-12-08
+
+**Added.** For a client project, the PRD conversation now asks what else the client could use instead:
+a ready product, or a tool they already tried, and why it does not fit. The question is asked with
+"Why?" and its answer is written under **Why**, in English and Arabic. The PRD headings, the
+printed pages and the examples are unchanged. A project built only for oneself is not asked. The
+PRD's opening rule now says which named tool goes where: a tool to build it with is noted for the
+TRD, and a tool the client uses today or tried instead stays in the PRD under **Why**.
+
+**Verification.** All 651 tests, including 1 added in this version, passed with `node --test` on
+Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64, with zero failures and zero skips. No page was
+printed again by hand, because no print source changed. Windows and Linux were not run.
+
 ## [0.22.0] - 2026-12-06
 
 The client PRD replaces the 0.21.0 shared document look and requirements table with the approved

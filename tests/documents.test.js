@@ -2057,3 +2057,61 @@ test('0.18.0: Security asks about several client companies and hardens the audit
     assert.deepStrictEqual(waitingProblems(ex.status, [securityText], ex.L), [], `${folder}: a Plan step can wait for the origin decision`);
   }
 });
+
+// A client is asked "why not a ready product?" sooner or later. The PRD asks it first, with the
+// "Why?" question, for client projects only, in both languages. Each passage is pinned whole (the
+// client condition, the question, its reason and where the answer goes stay together) AND pinned to
+// its place: English in Round 1 of "The questions", Arabic in the "In Arabic" instructions, both
+// outside the fenced document template, so interview instructions can never land in the document
+// the client receives. Line breaks and spacing inside a passage are free.
+test('the PRD asks a client what else they could use instead, under Why', () => {
+  const flat = (text) => text.replace(/\s+/g, ' ').trim();
+  const raw = fs.readFileSync(path.join(SKILL, 'references', 'prd.md'), 'utf8').replace(/\r\n/g, '\n').normalize('NFC');
+  const expected = (text) => flat(text.normalize('NFC'));
+  const times = (phrase) => flat(raw).split(expected(phrase)).length - 1;
+
+  // The instructions are every line outside a fenced block; the fenced blocks are the templates.
+  // A block ends only at a bare fence at least as long as the one that opened it, so a ````markdown
+  // template that holds a ``` example (see template() above) stays one block to its last line.
+  let fence = 0;
+  const instructions = raw.split('\n').filter((line) => {
+    const ticks = (line.match(/^`{3,}/) || [''])[0].length;
+    if (!fence && ticks) { fence = ticks; return false; }
+    if (fence && ticks >= fence && line.trim().length === ticks) { fence = 0; return false; }
+    return !fence;
+  }).join('\n');
+  assert.strictEqual(fence, 0, 'every fenced block is closed');
+  const between = (text, start, end) => {
+    const from = text.indexOf(start);
+    const to = end === undefined ? text.length : text.indexOf(end, from + start.length);
+    assert.ok(from !== -1 && to !== -1, `the instructions keep "${start.trim()}"${end === undefined ? '' : ` before "${end.trim()}"`}`);
+    return text.slice(from, to);
+  };
+
+  const round1 = flat(between(between(instructions, '\n## The questions\n', '\n## The read-back\n'), '**Round 1: the idea**', '**Round 2: the work**'));
+  assert.strictEqual(between(round1, '2. **Why?**', '3. **Who is it for?**').trim(), expected(`2. **Why?** What problem does it solve, and what goes wrong without it? For a client project, ask with it:
+    **what else could they use instead?** A ready product, or a tool they already tried, and why it does not fit.
+    Write the answer under **Why**, even when it names a tool. "Nothing" is an answer. Never name a product the
+    person did not name.`), 'question 2, in Round 1 of the instructions, holds the client condition, the question, its reason and where the answer goes');
+  assert.strictEqual(times('what else could they use instead?'), 1, 'the English question is asked in one place only');
+
+  const arQuestion = 'ما الذي يمكن استخدامه بدلًا منه؟';
+  const arParagraph = between(instructions, '\n## In Arabic\n').split(/\n[ \t]*\n/).map(flat).find((block) => block.includes(expected(arQuestion)));
+  assert.ok(arParagraph, 'the Arabic instructions, outside the template, ask the question');
+  assert.strictEqual(arParagraph, expected(`في مشروع للعميل، اسأل مع «لماذا»: **ما الذي يمكن استخدامه بدلًا منه؟** منتج جاهز أو أداة جرّبوها من قبل،
+    ولماذا لا يناسب. اكتب الإجابة تحت **لماذا**، حتى لو ذكرت أداة: الأداة التي يستخدمونها اليوم أو جرّبوها حقيقة عن
+    المشكلة، أما ما سيُبنى به المشروع فيُكتب في وثيقة TRD. «لا شيء» إجابة. لا تذكر منتجًا لم يذكره الشخص.`),
+  'the Arabic paragraph holds the client condition, the question, its reason and where the answer goes');
+  assert.strictEqual(times(arQuestion), 1, 'the Arabic question is asked in one place only');
+
+  // A tool the client tried is not "technology for the TRD": the opening rule says which is which.
+  assert.ok(flat(between(instructions, '# The PRD', '\n## Contents\n')).includes(expected(`if the person names a tool or a language to build it with, note it for the TRD and keep it out
+    of the PRD. A tool the client uses today or tried instead of the project is a fact about the problem, not
+    technology: it stays in the PRD, under **Why**.`)), 'the opening rule separates a build tool (TRD) from a tool tried instead (Why)');
+
+  // No instruction section was added for the answer. The template's own headings are held by the
+  // "follows references/prd.md" tests above, which compare every example with the template.
+  assert.deepStrictEqual(instructions.split('\n').filter((line) => /^## /.test(line)).map((line) => line.slice(3)),
+    ['Contents', 'Gather first', 'The questions', 'The read-back', 'Print after approval', 'The document', 'In Arabic'],
+    'the instruction sections of references/prd.md are unchanged');
+});

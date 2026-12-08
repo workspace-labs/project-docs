@@ -1,7 +1,9 @@
 # The PRD: what we build and why
 
 The first document, and the one everything after it builds on. It holds no
-technology: if the person names a tool or a language, note it for the TRD and keep it out of the PRD.
+technology: if the person names a tool or a language to build it with, note it for the TRD and keep it out
+of the PRD. A tool the client uses today or tried instead of the project is a fact about the problem, not
+technology: it stays in the PRD, under **Why**.
 
 ## Contents
 
@@ -28,7 +30,10 @@ invent a fact, a number or a user group.
 **Round 1: the idea**
 1. **What is it, and what is it called?** In two or three sentences, what does it do and where is it used?
    If it has no name yet, propose one or two from the person's own words.
-2. **Why?** What problem does it solve, and what goes wrong without it?
+2. **Why?** What problem does it solve, and what goes wrong without it? For a client project, ask with it:
+   **what else could they use instead?** A ready product, or a tool they already tried, and why it does not
+   fit. Write the answer under **Why**, even when it names a tool. "Nothing" is an answer. Never name a
+   product the person did not name.
 3. **Who is it for?** Each kind of user and what they need from it. One kind, or several?
 
 **Round 2: the work**
@@ -198,6 +203,10 @@ for themselves writes under **من يقرر** one line, `- **المالك**: <م
 
 عند [تطوير مشروع قائم](develop.md#in-arabic)، ابدأ بتأكيد طريقة عمله اليوم. ضع علامة البند في نهاية سطر
 `M` وأبقِ سطر «الفحص» تحته مباشرة.
+
+في مشروع للعميل، اسأل مع «لماذا»: **ما الذي يمكن استخدامه بدلًا منه؟** منتج جاهز أو أداة جرّبوها من قبل،
+ولماذا لا يناسب. اكتب الإجابة تحت **لماذا**، حتى لو ذكرت أداة: الأداة التي يستخدمونها اليوم أو جرّبوها حقيقة عن
+المشكلة، أما ما سيُبنى به المشروع فيُكتب في وثيقة TRD. «لا شيء» إجابة. لا تذكر منتجًا لم يذكره الشخص.
 
 في مشروع للعميل، يعتمد النطاقَ من سُمّي في خانة **يعتمد النطاق**. عند إعادة عرض المسودة في المرحلة الرابعة،
 اعرض كل سطر «الفحص» كتبته أنت وكل فحص اقترحته تحت **كيف نعرف أنه نجح** على أنه مقترح. اطلب من جهة اعتماد

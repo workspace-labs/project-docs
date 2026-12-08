@@ -1,6 +1,47 @@
 # How project-docs was tested
 
-**Last verified 2026-12-06 · Version 0.22.0** · 650 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+**Last verified 2026-12-08 · Version 0.23.0** · 651 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+
+## 0.23.0 — the PRD asks what else the client could use (2026-12-08)
+
+One new test reads `references/prd.md`. It first sets aside the fenced document templates, then
+looks only at the instructions. A fenced block ends only at a bare backtick fence at least as long
+as the one that opened it, so a four-backtick template that holds a three-backtick example is set
+aside whole, the same way the examples' template reader takes it. It compares the whole of question 2, found inside Round 1 of
+"The questions", with its expected English text, and the whole Arabic paragraph that asks the
+question, found in the "In Arabic" instructions, with its expected Arabic text. Each passage holds
+the client condition, the question, its reason ("why it does not fit"), where the answer goes and
+the rule against naming a product the person did not name. Runs of spaces and line breaks inside a
+passage are treated as one space, so re-wrapping a passage does not fail the test; a changed,
+added or removed word does. The test also checks that each language asks the question once in the
+whole file, that the opening rule separates a tool to build with (TRD) from a tool tried instead
+(**Why**), and that the instruction sections of the file are the same seven as before.
+
+Eleven altered copies each made the test fail: the question moved to question 4 with the client
+phrase left behind, English asking every project, a second sentence elsewhere asking every project,
+Arabic asking every project, the English reason removed, the Arabic "under Why" removed, a new
+instruction section for the answer, the opening rule put back to its 0.22.0 wording, English
+questions 2 and 3 moved under `## Why` inside the English template, the Arabic paragraph moved
+under the Arabic "Why" heading inside the Arabic template, and the Arabic paragraph moved into a
+three-backtick example inside a four-backtick Arabic template. Three harmless copies passed, as
+they should: a line break inside the Arabic question, question 2 wrapped at a different word, and
+a four-backtick Arabic template holding an ordinary three-backtick example with the paragraph left
+in its place. The placement test recognizes backtick fences that start in the first column. Both
+PRD templates use that form.
+
+The new test does not check the headings inside the two document templates. Those are held by
+tests that existed before this version. Adding `## Alternatives` to the English template passed the
+new test and failed four others: the three "follows references/prd.md (en)" tests for Cedar Clinic,
+Study Timer and Notes Digest, and "an approved 0.2.2 document is found incomplete, and the skill
+says how to continue it". Adding a heading to the Arabic template failed
+"cedar-clinic-ar/docs/prd.md follows references/prd.md (ar)".
+
+The test pins wording and place, not meaning: a sentence elsewhere that widens the question
+without repeating its words is not caught, and no test can show that an agent asks the question
+in a conversation.
+
+Not rerun: no page was printed again by hand, because no print source or example changed; the
+suite's own print checks ran as part of `node --test`. Windows and Linux were not run.
 
 ## 0.22.0 — the client PRD in the planner look (2026-12-06)
 
