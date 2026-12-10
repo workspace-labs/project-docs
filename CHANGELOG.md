@@ -2,6 +2,18 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.25.0] - 2026-12-11
+
+**Changed.** The IT document now prints in the teal WorkSpace Labs layout, replacing its Handover
+look. The English and Arabic pages have approval facts, a summary when supplied, question and
+answer tables, request statuses and open items. Plus Jakarta Sans and Alexandria are embedded for
+offline use.
+
+**Added.** Run `doc-page.js docs/it.md --form` to make `docs/it-form.html` with only the project's
+chosen questions. The form leaves unanswered boxes empty and prints known answers for IT to confirm.
+The IT reference includes the full Arabic question list and explains how to prepare the draft,
+send the form and capture the answers.
+
 ## [0.24.0] - 2026-12-10
 
 **Added.** The IT document records what a client project needs from company IT, what rules it must

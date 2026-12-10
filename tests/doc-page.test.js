@@ -66,11 +66,31 @@ for (const [example, name, lang] of examples) {
   });
 }
 
-for (const [example, lang, title, badge] of [
-  ['cedar-clinic', 'en', 'IT document', 'TBD'],
-  ['cedar-clinic-ar', 'ar', 'وثيقة تقنية المعلومات', 'لم يُحسم بعد'],
-]) {
-  test(example + ' IT document carries every source line and cell into the Handover print layout', (t) => {
+function checksum(content) {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+function bodyOf(html) {
+  return html.split('<body>')[1].split('<script>')[0];
+}
+
+function cells(markup, tag) {
+  const pattern = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'g');
+  return [...markup.matchAll(pattern)].map(match => text(match[1]));
+}
+
+function questionRows(body) {
+  return [...body.matchAll(/<table class="it-questions">([\s\S]+?)<\/table>/g)]
+    .flatMap(([, grid]) => [...grid.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
+      .map(([, row]) => cells(row, 'td')).filter(row => row.length > 0));
+}
+
+const itExamples = [
+  ['cedar-clinic', 'en', 'IT document', 'At a glance', 'Answered by', 'The IT lead'],
+  ['cedar-clinic-ar', 'ar', 'وثيقة تقنية المعلومات', 'نظرة سريعة', 'أجاب عنه', 'مسؤول تقنية المعلومات'],
+];
+for (const [example, lang, title, glance, answeredLabel, answeredBy] of itExamples) {
+  test(example + ' IT document regenerates in the teal layout with its original answers and tracking', (t) => {
     const docs = path.join(skill, 'examples', example, 'docs');
     const source = fs.readFileSync(path.join(docs, 'it.md'), 'utf8');
     const input = scratch(t, 'it', source);
@@ -79,38 +99,142 @@ for (const [example, lang, title, badge] of [
     assert.equal(output.trim(), 'Wrote ' + dest);
     assert.equal(fs.readFileSync(input, 'utf8'), source);
     const html = fs.readFileSync(dest, 'utf8');
-    const handover = fs.readFileSync(path.join(docs, 'handover.html'), 'utf8');
-    assert.equal(html, fs.readFileSync(path.join(docs, 'it.html'), 'utf8'));
+    assert.equal(checksum(html), checksum(fs.readFileSync(path.join(docs, 'it.html'))));
     const [, style] = html.match(/<style>([\s\S]+?)<\/style>/);
     const [, script] = html.match(/<script>([\s\S]+?)<\/script>/);
-    assert.ok(style.startsWith(handover.match(/<style>([\s\S]+?)<\/style>/)[1] + '\n'));
-    assert.equal(script, handover.match(/<script>([\s\S]+?)<\/script>/)[1]);
     for (const embedded of [style, script]) assert.ok(html.includes("'sha256-" + createHash('sha256').update(embedded).digest('base64') + "'"));
+    assert.match(style, /#0f766e/);
+    assert.match(style, /border-radius:/);
+    assert.match(style, /linear-gradient/);
+    assert.doesNotMatch(style, /(?:box|text)-shadow:(?!\s*none)|url\((?!data:)/);
+    assert.match(style, lang === 'ar' ? /Alexandria-OFL\.txt/ : /PlusJakartaSans-OFL\.txt/);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`));
     assert.equal(text(html.match(/<title>(.+?)<\/title>/)[1]), source.match(/^# (.+)$/m)[1]);
-    const body = html.split('<body>')[1].split('<script>')[0];
-    assert.ok(body.includes(`<h1 class="document-title">${title}</h1>`));
-    assert.ok(body.includes(`<span class="tbd">${badge}</span>`));
-    assert.equal(text(body.match(/<p class="stamp">(.+?)<\/p>/)[1]), source.match(/^> (.+)$/m)[1]);
-    assert.deepEqual([...body.matchAll(/<h2>(.*?)<\/h2>/g)].map(match => text(match[1])),
-      [...source.matchAll(/^## (.+)$/gm)].map(match => match[1]));
-    const visible = text(body).replace(/\s+/g, ' ');
-    for (const line of source.matchAll(/^\s*- (.+)$/gm)) {
-      const phrase = line[1].replace(/\*\*|`/g, '');
-      assert.ok(visible.includes(phrase), 'a question or answer lost its words: ' + phrase);
+    const body = bodyOf(html);
+    assert.ok(body.includes(`data-document-name="${title}"`));
+    for (const element of ['it-mast', 'it-title', 'it-facts', 'it-glance', 'it-open', 'it-sign', 'it-credit']) {
+      assert.match(body, new RegExp('class="[^"]*' + element));
     }
+    const visible = text(body).replace(/\s+/g, ' ');
+    assert.ok(visible.includes(glance));
+    assert.ok(visible.includes(answeredLabel));
+    assert.ok(visible.includes(answeredBy));
+    const questions = [...source.matchAll(/^- \*\*(.+?[?؟])\*\* (.+)$/gm)];
+    assert.deepEqual(questionRows(body), questions.map(([, q, answer]) => [q, answer]));
+    const openItem = source.match(/^- (?:TBD|لم يُحسم بعد): (.+)$/m)[1];
+    const [subject, trigger] = openItem.split(/\. (?=Decided when|يُحسم عندما)/);
+    assert.ok(visible.includes(subject) && visible.includes(trigger), 'the open item retains the decision trigger');
     const originalTable = table(source.split('\n').filter(line => line.startsWith('|')));
     const grid = body.match(/<table class="it-tracking">([\s\S]+?)<\/table>/)[1];
-    const cells = (part, tag) => [...part.matchAll(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map(match => text(match[1]));
     assert.deepEqual(cells(grid, 'th'), originalTable.head);
     assert.deepEqual([...grid.matchAll(/<tr>((?:<td[\s\S]+?))<\/tr>/g)].map(match => cells(match[1], 'td')), originalTable.rows);
     for (const status of ['waiting', 'received', 'refused']) {
       assert.ok(grid.includes('class="tracking-status ' + status + '"'));
     }
-    assert.equal([...body.matchAll(/WorkSpace Labs/g)].length, 1);
-    assert.match(body, /<footer class="document-credit" dir="ltr">WorkSpace Labs<\/footer>\s*<\/main>/);
+    assert.equal((visible.match(/WorkSpace Labs/g) || []).length, 2, 'one mast and one end credit');
+  });
+
+  test(example + ' IT form regenerates from the same Markdown with just its chosen questions and prefilled answers', (t) => {
+    const docs = path.join(skill, 'examples', example, 'docs');
+    const source = fs.readFileSync(path.join(docs, 'it.md'), 'utf8');
+    const input = scratch(t, 'it', source);
+    const output = execFileSync(process.execPath, [cli, input, '--form'], { encoding: 'utf8' });
+    const dest = path.join(path.dirname(input), 'it-form.html');
+    assert.equal(output.trim(), 'Wrote ' + dest);
+    assert.deepEqual(fs.readdirSync(path.dirname(input)).sort(), ['it-form.html', 'it.md']);
+    assert.equal(fs.readFileSync(input, 'utf8'), source);
+    const html = fs.readFileSync(dest, 'utf8');
+    assert.equal(checksum(html), checksum(fs.readFileSync(path.join(docs, 'it-form.html'))));
+    const body = bodyOf(html);
+    assert.match(body, /data-it-form="true"/);
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`));
+    for (const element of ['it-mast', 'it-title', 'it-instructions', 'it-facts', 'it-tracking', 'it-blank-row', 'it-notes', 'it-sign', 'it-credit']) {
+      assert.match(body, new RegExp('class="[^"]*' + element));
+    }
+    assert.doesNotMatch(body, /class="(?:it-glance|it-open|tracking-status)|Keep one list|Ask this once|[\*]{2}|`/);
+    const expected = [...source.matchAll(/^- \*\*(.+?[?؟])\*\* (.+)$/gm)].map(([, q, a]) => [q, a]);
+    const actual = questionRows(body);
+    assert.deepEqual(actual, expected);
+    assert.ok(actual.length > 0 && actual.length < 101);
   });
 }
+
+for (const [example, lang, title, glance, answeredLabel] of itExamples) {
+  const ar = lang === 'ar';
+  const draft = ar ? 'الإصدار 1 · مسودة' : 'v1 · Draft';
+  const group = ar ? 'الأدوات المسموح بها' : 'Tools allowed';
+  const plainQuestion = ar ? 'هل يُسمح بتثبيت أداة؟' : 'May we install a tool?';
+  const codedQuestion = ar ? 'هل يُسمح باستخدام `Git`؟' : 'May we use `Git`?';
+  const boldQuestion = ar ? 'ما محتويات **حزمة التسليم**؟' : 'What is in **one handover pack**?';
+  const summary = ar ? '**أداة مسموح بها** تأكد استخدام Git.' : '**Approved tool** Git is confirmed.';
+  const respondent = ar ? 'مسؤول تقنية المعلومات' : 'Service desk';
+  const draftStart = `# ${title}: Bookings\n> ${draft}\n`;
+  const questions = `\n## ${group}\nGather answers before drafting.\n\n` +
+    `- **${plainQuestion}**\n- **${codedQuestion}** Yes, **with approval**.\n` +
+    `  - Keep one list of waiting times here.\n- **${boldQuestion}** Ask this once here and reuse the answer in the Handover.\n`;
+  const render = (t, source, flags = []) => {
+    const input = scratch(t, 'it', source);
+    const message = execFileSync(process.execPath, [cli, input, ...flags], { encoding: 'utf8' });
+    return bodyOf(fs.readFileSync(message.trim().slice('Wrote '.length), 'utf8'));
+  };
+
+  test(`${example} parses its Draft glance and Answered by line, with an absent-block fallback`, (t) => {
+    const withGlance = render(t, draftStart + `\n## ${glance}\n- ${answeredLabel}: ${respondent}\n- ${summary}\n` + questions);
+    const overview = withGlance.match(/<ol class="it-glance">([\s\S]+?)<\/ol>/)[1];
+    assert.ok(text(overview).includes(summary.replaceAll('**', '').split(' ').slice(0, 2).join(' ')));
+    assert.ok(!overview.includes(respondent), 'the respondent is a fact, not a numbered point');
+    const facts = withGlance.match(/class="it-facts">([\s\S]+?)<\/[^>]+>\s*(?:<h[12]|<ol|<section)/)?.[1];
+    assert.ok(facts && text(facts).includes(respondent));
+    const withoutGlance = render(t, draftStart + questions);
+    assert.doesNotMatch(withoutGlance, /class="it-glance"/);
+    assert.match(text(withoutGlance).replace(/\s+/g, ' '), new RegExp(answeredLabel + '\\s*—'));
+  });
+
+  test(`${example} Draft unanswered line gets a blank form cell and the confirmed answer stays prefilled`, (t) => {
+    const source = draftStart + questions;
+    const body = render(t, source, ['--form']);
+    assert.deepEqual(questionRows(body), [
+      [plainQuestion, ''], [codedQuestion.replaceAll('`', ''), 'Yes, with approval.'], [boldQuestion.replaceAll('**', ''), ''],
+    ]);
+    assert.equal((body.match(/class="it-answer-box"/g) || []).length, 2);
+    assert.doesNotMatch(body, /Gather answers before drafting|Keep one list of waiting times|Ask this once|\*\*|`/);
+    const filled = render(t, source);
+    assert.equal(questionRows(filled)[0][0], plainQuestion);
+  });
+}
+
+test('the IT form protects handwritten and linked output, and refreshes generator-owned output', (t) => {
+  const input = scratch(t, 'it', '# IT document: Example\n> v1 · Draft\n');
+  const dest = path.join(path.dirname(input), 'it-form.html');
+  const run = () => spawnSync(process.execPath, [cli, input, '--form'], { encoding: 'utf8' });
+  fs.writeFileSync(dest, 'Handwritten form');
+  const refused = run();
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /it-form\.html already exists and was not generated/);
+  assert.equal(fs.readFileSync(dest, 'utf8'), 'Handwritten form');
+  fs.unlinkSync(dest);
+  fs.symlinkSync(input, dest);
+  assert.equal(run().status, 1);
+  assert.ok(fs.lstatSync(dest).isSymbolicLink());
+  assert.match(fs.readFileSync(input, 'utf8'), /Example/);
+  fs.unlinkSync(dest);
+  assert.equal(run().status, 0);
+  fs.writeFileSync(input, '# IT document: Revised\n> v2 · Draft\n');
+  assert.equal(run().status, 0);
+  assert.match(bodyOf(fs.readFileSync(dest, 'utf8')), /Revised/);
+  assert.deepEqual(fs.readdirSync(path.dirname(input)).sort(), ['it-form.html', 'it.md']);
+});
+
+test('the IT form flag refuses other known documents and an unrecognized input name', (t) => {
+  for (const [file, title] of [['prd', 'PRD'], ['handover', 'Handover'], ['other', 'IT document']]) {
+    const input = scratch(t, file, `# ${title}: Example\n> v1 · Draft\n`);
+    const output = spawnSync(process.execPath, [cli, input, '--form'], { encoding: 'utf8' });
+    assert.equal(output.status, 1, output.stderr);
+    assert.equal(output.stdout, '');
+    assert.match(output.stderr, /Document page not written:/);
+    assert.deepEqual(fs.readdirSync(path.dirname(input)), [file + '.md']);
+  }
+});
 
 for (const [title, tracking, columns, statuses, noRequests, changedColumn] of [
   ['IT document', 'Request tracking',
@@ -168,7 +292,8 @@ for (const [title, tracking, columns, statuses, noRequests, changedColumn] of [
     assert.equal(output.trim(), 'Wrote ' + dest);
     const body = fs.readFileSync(dest, 'utf8').split('<body>')[1].split('<script>')[0];
     assert.ok(body.includes('<table class="it-tracking">'));
-    assert.ok(body.includes('</thead><tbody></tbody></table></div><p>' + noRequests + '</p>'));
+    assert.match(body, /<tbody><\/tbody><\/table>/);
+    assert.ok(text(body).includes(noRequests));
   });
 }
 
@@ -223,10 +348,10 @@ test('IT uses the tracking grid only for the named six-column table and keeps it
     '\n- Changed 2026-12-09: Builder access was requested for the first time.\n');
   const body = fs.readFileSync(generate(input), 'utf8').split('<body>')[1].split('<script>')[0];
   assert.equal([...body.matchAll(/<table class="it-tracking">/g)].length, 1);
-  assert.match(body, /<h2>Tools allowed<\/h2>\s*<div class="table-wrap"><table>/);
-  const [, tracking] = body.split('<h2>Request tracking</h2>');
+  assert.match(body, /Tools allowed<\/h3>\s*<div class="table-wrap"><table>/);
+  const [, tracking] = body.split('<table class="it-tracking">');
   assert.ok(tracking.includes('<td><strong>Builder access</strong></td><td>Run <code>node</code> &amp; check</td>'));
-  assert.match(tracking, /<\/table><\/div>\s*<ul><li><p class="change">Changed 2026-12-09: Builder access was requested for the first time\./);
+  assert.match(tracking, /<\/table>[\s\S]*?Changed 2026-12-09: Builder access was requested for the first time\./);
 });
 
 for (const lang of ['en', 'ar']) {

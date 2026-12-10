@@ -274,7 +274,7 @@ const IT_FORM = {
   en: {
     example: 'cedar-clinic/docs/it.md',
     headings: [
-      'Tools allowed', 'Contact and requests', 'Browser', 'Moving files', 'Servers', 'Network and firewall',
+      'At a glance', 'Tools allowed', 'Contact and requests', 'Browser', 'Moving files', 'Servers', 'Network and firewall',
       'Database', 'Login', 'Certificate and HTTPS', 'Working from outside the office', 'Before go-live',
       'After go-live', 'Source code and deploy', 'Docker and containers', 'Secrets', 'Watching the system',
       'Other project needs', 'Request tracking',
@@ -285,7 +285,7 @@ const IT_FORM = {
   ar: {
     example: 'cedar-clinic-ar/docs/it.md',
     headings: [
-      'الأدوات المسموح بها', 'جهة الاتصال والطلبات', 'المتصفح', 'نقل الملفات', 'الخوادم', 'الشبكة وجدار الحماية',
+      'نظرة سريعة', 'الأدوات المسموح بها', 'جهة الاتصال والطلبات', 'المتصفح', 'نقل الملفات', 'الخوادم', 'الشبكة وجدار الحماية',
       'قاعدة البيانات', 'تسجيل الدخول', 'الشهادة والاتصال الآمن', 'العمل من خارج المكتب', 'قبل الإطلاق',
       'بعد الإطلاق', 'الكود ونشر النظام', 'دوكر والحاويات', 'كلمات المرور والمفاتيح', 'مراقبة النظام',
       'احتياجات أخرى للمشروع', 'متابعة الطلبات',
@@ -304,6 +304,12 @@ for (const [lang, form] of Object.entries(IT_FORM)) {
     const live = headings(source.split('\n'));
     assert.ok(live.length > 1 && live.length < form.headings.length, 'the example uses only a subset of groups');
     assert.strictEqual(live[0], '## ' + form.headings[0]);
+    assert.strictEqual(live[1], '## ' + form.headings[1]);
+    const glance = section(source, form.headings[0]).trim().split('\n');
+    const answered = lang === 'en' ? 'Answered by' : 'أجاب عنه';
+    assert.match(glance[0], new RegExp('^- ' + answered + ': \\S'));
+    assert.ok(glance.length > 1 && glance.length <= 5);
+    assert.ok(glance.slice(1).every(line => /^- \*\*[^*]+\*\* .+\.$/.test(line)));
     const tracking = form.headings[form.headings.length - 1];
     assert.strictEqual(live[live.length - 1], '## ' + tracking);
     assert.ok(source.split('\n').some(line => L.tbd.test(line)), 'the example records an open answer');
@@ -328,6 +334,31 @@ for (const [lang, form] of Object.entries(IT_FORM)) {
     assert.deepStrictEqual([...new Set(requests.map(row => row[5]))].sort(), [...form.statuses].sort());
   });
 }
+
+test('the IT reference keeps the pre-answer form step and approval print step distinct', () => {
+  const reference = readMarkdown(path.join(SKILL, 'references', 'it.md'));
+  const form = section(reference, 'Make the form for IT');
+  assert.match(form, /docs\/it\.md --form/);
+  assert.match(form, /docs\/it-form\.html/);
+  assert.match(form, /empty box for each unanswered/);
+  assert.match(section(reference, 'The document'), /unanswered as/);
+  assert.match(section(reference, 'Print after approval'), /After approval, make `docs\/it\.html`/);
+});
+
+test('the Arabic IT question bank covers every English group and question in the same order', () => {
+  const reference = readMarkdown(path.join(SKILL, 'references', 'it.md'));
+  const english = section(reference, 'The questions').split(/^### /m).slice(1);
+  const arabic = reference.split(/^### الأسئلة بالعربية$/m)[1].split(/^#### /m).slice(1);
+  const headingsAndCounts = groups => groups.map(group => {
+    const [heading, ...rest] = group.split('\n');
+    return [heading.trim(), rest.filter(line => line.startsWith('- ')).length];
+  });
+  const [en, ar] = [english, arabic].map(headingsAndCounts);
+  assert.deepStrictEqual(en.map(([heading]) => heading), IT_FORM.en.headings.slice(1, -1));
+  assert.deepStrictEqual(ar.map(([heading]) => heading), IT_FORM.ar.headings.slice(1, -1));
+  assert.deepStrictEqual(en.map(([, count]) => count), ar.map(([, count]) => count));
+  assert.strictEqual(ar.reduce((total, [, count]) => total + count, 0), 101);
+});
 
 test('the IT document follows the approved PRD in the menu and is optional for personal projects', () => {
   const skill = readMarkdown(path.join(SKILL, 'SKILL.md'));

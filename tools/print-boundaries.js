@@ -14,7 +14,7 @@ const clean = (text) => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) 
 
 // The generated pages use explicit closing tags. Keep tags and text intact, including quoted
 // attributes and raw script/style contents. A descendant of a dated entry shares its entry's ID.
-function markSource(html, { document = false, planner = false } = {}) {
+function markSource(html, { document = false, planner = false, it = false, itForm = false } = {}) {
   const tokens = html.match(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*\b(?:[^>"']|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi) || [];
   const stack = [], groups = [], rules = [];
   for (const [index, token] of tokens.entries()) {
@@ -30,13 +30,19 @@ function markSource(html, { document = false, planner = false } = {}) {
       const timeline = classes.includes('tl') || parent?.timeline;
       const tableHead = document && (tag === 'thead' || parent?.tableHead);
       let scope = parent?.scope;
+      const mast = it && (classes.includes('it-mast') || parent?.mast);
+      if (mast && classes.includes('it-brand')) scope = { role: 'mast' };
+      if (itForm && classes.includes('it-sign')) scope = { role: 'form-sign' };
       if (document && !scope && classes.includes('document-credit')) scope = { role: 'credit' };
       if (planner && !scope && classes.includes('planner-atomic')) scope = { role: 'card' };
       if (document && !scope && tag === 'tr' && !tableHead) scope = { role: 'row' };
       const heading = document ? /^h[1-6]$/.test(tag) : /^h[2-4]$/.test(tag);
-      if (scope?.role !== 'title' && (classes.includes('d-head') || classes.includes('first-written') || heading)) scope = { role: 'title' };
+      if (scope?.role !== 'title' && (classes.includes('d-head') || classes.includes('first-written') || heading)) {
+        const part = itForm && classes.find(name => name === 'it-notes-title' || name === 'it-tracking-title');
+        scope = part ? { role: 'title', part } : { role: 'title' };
+      }
       if (!scope && (classes.includes('chg') || (timeline && tag === 'li'))) scope = { role: 'entry' };
-      stack.push({ tag, index, timeline, tableHead, scope, ignore: parent?.ignore || ['head','title','svg'].includes(tag) || classes.includes('ico') || classes.includes('x') });
+      stack.push({ tag, index, timeline, tableHead, scope, mast, ignore: parent?.ignore || ['head','title','svg'].includes(tag) || classes.includes('ico') || classes.includes('x') });
     } else if (!token.startsWith('<') && stack.length) {
       const el = stack[stack.length - 1], words = clean(token);
       if (el.ignore || !/[\p{L}\p{N}]/u.test(words)) continue;
@@ -92,7 +98,7 @@ function sameWordPositions(original, copy, nativeDocument = false) {
   });
 }
 
-function checkBoundaries(pdf, painted, groups, pages, margins, { document = false, native = false, planner = false } = {}) {
+function checkBoundaries(pdf, painted, groups, pages, margins, { document = false, native = false, planner = false, it = false, itForm = false } = {}) {
   if (!sameWordPositions(wordPositions(pdf), wordPositions(painted), document && native)) return false;
   const xml = execFileSync('pdftohtml', ['-xml', '-i', '-zoom', '1', '-noroundcoord', '-stdout', painted], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const colours = new Map(groups.map((g) => [colour(g.id), g]));
@@ -117,7 +123,8 @@ function checkBoundaries(pdf, painted, groups, pages, margins, { document = fals
       : 'the source marks could not be read; check heading and entry boundaries visually');
     return true;
   }
-  if (document) checkDocument(groups, found, creditLines, pages, planner);
+  if (document) checkDocument(groups, found, creditLines, pages, planner, it);
+  if (it) checkIt(groups, found, pages, itForm);
   // Hidden screen cards have no printed colour. Walk visible groups in source order: a badge
   // belongs to its step header, and another heading cannot satisfy the first-content requirement.
   let firstBodyPage;
@@ -139,7 +146,7 @@ function checkBoundaries(pdf, painted, groups, pages, margins, { document = fals
   return true;
 }
 
-function checkDocument(groups, found, creditLines, pages, planner) {
+function checkDocument(groups, found, creditLines, pages, planner, it) {
   const credits = groups.filter((g) => g.role === 'credit');
   const last = pages[pages.length - 1];
   if (credits.length !== 1 || credits[0].label !== 'WorkSpace Labs') {
@@ -153,7 +160,7 @@ function checkDocument(groups, found, creditLines, pages, planner) {
     }
   } else {
     if (!creditLines.some((line) => line.number === last.page)) last.problems.push('is missing the last-page credit');
-    else if (!creditLines.filter((line) => line.number === last.page).every((line) => line.nearFoot)) {
+    else if (!it && !creditLines.filter((line) => line.number === last.page).every((line) => line.nearFoot)) {
       last.problems.push('has its credit above the foot of the last page');
     }
     for (const line of creditLines) {
@@ -171,6 +178,21 @@ function checkDocument(groups, found, creditLines, pages, planner) {
       const lastSheet = Math.max(...sheets);
       for (const sheet of sheets) if (sheet < lastSheet) pages[sheet - 1].problems.push(group.role === 'card' ? 'splits a planner card or date row across the page break' : 'splits a table row across the page break');
     }
+  }
+}
+function checkIt(groups, found, pages, form) {
+  const pagesOf = predicate => groups.filter(predicate).flatMap(group => [...(found.get(group) || [])]);
+  const mast = pagesOf(group => group.role === 'mast');
+  if (mast.length !== 1 || mast[0] !== 1) pages[0].problems.push('needs its WorkSpace Labs mast on the first sheet only');
+  if (!form) return;
+
+  const last = pages[pages.length - 1];
+  const signatures = pagesOf(group => group.role === 'form-sign');
+  const notes = pagesOf(group => group.part === 'it-notes-title');
+  const tracking = pagesOf(group => group.part === 'it-tracking-title');
+  if (signatures.length !== 1 || signatures[0] !== last.page ||
+      notes.length !== 1 || notes[0] !== last.page || !tracking.includes(last.page)) {
+    last.problems.push('must keep the form signatures, notes and request tracking together on the last page');
   }
 }
 module.exports = { markSource, checkBoundaries, sameWordPositions };

@@ -1,6 +1,13 @@
 # IT document: Cedar Clinic Booking
 > v1 · Approved 2026-10-10 by the clinic manager
 
+## At a glance
+- Answered by: The IT lead
+- **Edge at the front desk** Test the reception screens in Microsoft Edge.
+- **No admin rights** The IT lead installs any extra tools.
+- **Clinic's own server** The system runs in Docker on the clinic's server inside the country.
+- **One open choice** The text-message provider needs IT approval.
+
 ## Tools allowed
 - **Which tools are already on the computer the developer will use?** Node.js and Git.
 - **Who can install more tools?** Only the IT lead. The developer's request for computer admin rights was refused.

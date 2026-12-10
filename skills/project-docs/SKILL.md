@@ -64,8 +64,8 @@ Load **only** the reference file for the document you are writing (its questions
    ask, or write `TBD`. "You pick" or "your recommended one" is the person's choice: write it with its
    reason, adding "(on the AI's recommendation)". A **fact about the client** (their languages, brand,
    systems, policies, who does what, or a "not decided") is never "you pick": ask, or write `TBD`.
-3. **Read it back** in plain words, short, in the person's own terms. Write nothing until they say "yes,
-   that's it". If they correct it, ask again and read it back again.
+3. **Read it back** in plain words. For the IT form, follow the reference to draft questions with any confirmed answers.
+   Write new answers after they say "yes, that's it". If they correct an answer, ask again and read it back again.
 4. **Write the document** with the exact headings from its reference file, then show it.
 5. **Approval.** The client approver named in **Who decides** approves the PRD and Handover. Follow Stage 4 for a meeting-form PRD,
    including explicit approval of proposed success checks. Otherwise ask the applicable approver "Approved, or changes?" Client facts require the client's answer or stay `TBD`.
@@ -168,6 +168,6 @@ After Plan approval, name step 2. If a skill in the chain is missing, say so and
 | `references/prd.md` … `references/plan.md`, including [`references/it.md`](references/it.md) · [`references/develop.md`](references/develop.md) | questions and exact headings for each document, plus the guide to developing a built project |
 | `references/meeting-form.md` | the client meeting form, its four stages and how its answers start the PRD |
 | `assets/preview/` | the Design preview page: shows 2 or 3 looks side by side, checks contrast, fonts inside |
-| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD, IT document and Handover (Node.js, no packages) |
+| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD, IT document and Handover. Run `doc-page.js docs/it.md --form` for the printable questions in `docs/it-form.html`. (Node.js, no packages) |
 | `scripts/read-page.js` · `scripts/developer-map.js` | make the Drawing Sheets (`docs/read.html`) and the A4 Developer Map (`docs/developer-map.html`), with Draft warnings on the map. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
 | `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, eight documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |

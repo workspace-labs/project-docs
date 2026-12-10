@@ -8,7 +8,7 @@ document unless the person asks for it.
 
 ## Contents
 
-Gather first · The questions · Where the answers go · The read-back · Print after approval · The document · In Arabic
+Gather first · The questions · Make the form for IT · Where the answers go · The read-back · Print after approval · The document · In Arabic
 
 ## Gather first
 
@@ -38,13 +38,13 @@ tools in the single list under **Contact and requests**.
 
 ### Contact and requests
 
-Ask when someone at the company needs to provide or approve something.
+Ask when someone at the company needs to provide or approve something. Keep **one list of waiting times** here.
 
 - Who is our IT contact?
 - Who approves each kind of request?
 - How do we send a request, by email, ticket or form?
 - Who is named as the business owner in IT's list of systems?
-- How long does each needed request take, such as a tool install, server, firewall change, new name and address, or account? Keep **one list of waiting times** here.
+- How long does each needed request take, such as a tool install, server, firewall change, new name and address, or account?
 
 ### Browser
 
@@ -162,7 +162,8 @@ Ask only about access, support, updates and retirement the company will need.
 ### Source code and deploy
 
 Ask about source code only when the company has a say in where it is kept, who can use it or what it
-receives. Ask about deployment only if the system will be deployed or updated.
+receives. Ask about deployment only if the system will be deployed or updated. Ask the handover pack
+question once here and reuse the answer in Handover.
 
 - Does the company need the full source code, and who owns it?
 - Does the company have a private Git server, such as its own GitLab?
@@ -173,7 +174,7 @@ receives. Ask about deployment only if the system will be deployed or updated.
 - If there is a pipeline, who writes it?
 - If a release goes wrong, who puts the last good version back?
 - Has putting the last good version back been tried?
-- What does IT need in **one handover pack** for go-live and with the code, including setup steps, what the system needs to run and how passwords will be handed over safely? Ask this once here and reuse the answer in the Handover.
+- What does IT need in **one handover pack** for go-live and with the code, including setup steps, what the system needs to run and how passwords will be handed over safely?
 
 ### Docker and containers
 
@@ -205,7 +206,7 @@ Ask only about the records and checks that matter once the system is running.
 
 ### Other project needs
 
-Use this heading only for the lines the PRD calls for.
+Use this heading only for the lines the PRD calls for. “None” is a valid answer to the question about accessibility rules.
 
 - If it sends email, how can it send from a company address?
 - If it sends text messages or takes payments, which provider is allowed and who owns its account?
@@ -213,8 +214,23 @@ Use this heading only for the lines the PRD calls for.
 - If it uses personal data, how long is it kept and who may see it?
 - If it uses company-managed computers or phones, which Windows versions and phones must it work on?
 - If it needs purchases, who pays for licences and servers, and how long does buying take?
-- If the organisation sets accessibility rules for these screens, such as for a public service, which standard must it meet? “None” is a valid answer.
+- If the organisation sets accessibility rules for these screens, such as for a public service, which standard must it meet?
 - If it is a government project using public cloud, which named government cloud approval does it need?
+
+## Make the form for IT
+
+After selecting the questions and before asking IT for answers, write the questions in a Draft
+`docs/it.md` under their exact group headings. Put only the question inside the bold markers.
+A Draft allows a question with no answer, written `- **<Question?>**`. Add any answers already
+confirmed after their questions so IT can confirm or correct them. Keep guidance from this reference
+out of the draft questions. Keep the tracking table header and leave its rows empty until there are
+requests to record.
+
+From the project folder run `node "<this skill's folder>/scripts/doc-page.js" docs/it.md --form`.
+It makes `docs/it-form.html` from the questions in the draft, with an empty box for each unanswered
+question. Follow [the print instructions](doc-page.md) and give the form to IT. Read back the replies
+and record confirmed answers in `docs/it.md`. Follow the protection and approval rules for changes
+to an existing approved document.
 
 ## Where the answers go
 
@@ -254,7 +270,14 @@ Write each question and its confirmed answer as one list item, or use
 `- TBD: <what is open>. Decided when <what will decide it>.` for an unknown. For approved decisions,
 follow the skill's locks and keep each dated `Changed` line below its question. For an approved `TBD`,
 keep its line and add `  - Changed <date>: TBD → <the choice>, because <reason>.` beneath it. Raise the
-version and return to Draft for approval when changing approved content.
+version and return to Draft for approval when changing approved content. A Draft may leave a question
+unanswered as `- **<Question?>**`. Use a confirmed answer or a `TBD` with its decision trigger when
+preparing the document for approval.
+
+Put the optional **At a glance** section immediately after the stamp. Start it with
+`- Answered by: <name or role>`, then add up to four `- **<Short point>** <one sentence>.` lines.
+Use the confirmed answers to summarize the limits that matter most and the count of open items.
+Omit the section when there is no confirmed summary. The printed Answered by fact then shows `—`.
 
 Put the **Request tracking** table last. Use one row per request, with the owner in **Who in IT** when
 there is no IT department. Use `YYYY-MM-DD` for actual dates and `—` while a date is missing. The only
@@ -266,6 +289,10 @@ no requests, keep the table header and write `No requests.` below it.
 ```markdown
 # IT document: <Project name>
 > v1 · Draft
+
+## At a glance
+- Answered by: <name or role>
+- **<Short point>** <one sentence>.
 
 ## Tools allowed
 - **<Question?>** <Answer.>
@@ -328,10 +355,21 @@ no requests, keep the table header and write `No requests.` below it.
 ## In Arabic
 
 اكتب الأسئلة والأجوبة بالعربية، واتبع ترتيب الأسئلة نفسه. ابدأ بالأدوات المسموح بها ثم جهة الاتصال والطلبات.
+تجنّب وصل واو العطف باسم إنجليزي. أعد صياغة العبارة، مثل «Node.js مع Git».
 استخدم ما أجابت عنه وثيقة المتطلبات المعتمدة ونموذج الاجتماع المعبّأ. لا تكرر سؤال «ما الحسابات وصلاحيات الإدارة التي
 سيحتاج إليها منفّذ المشروع؟». اسأل تقنية المعلومات عمّا يخص المشروع فقط. إذا لم توجد إدارة لتقنية المعلومات، يجيب المالك.
 إذا لم يكن للموظفين تسجيل دخول أو لم توجد إدارة لتقنية المعلومات، فالسؤال الوحيد في قسم تسجيل الدخول هو
 «هل سيكون للتطبيق حساباته الخاصة؟».
+
+بعد اختيار الأسئلة، اكتبها في مسودة `docs/it.md` قبل طلب الإجابات من تقنية المعلومات.
+يجوز للمسودة أن تتضمن سؤالًا بلا إجابة بصيغة `- **<السؤال؟>**`. ضع نص السؤال وحده بين علامتَي الخط العريض.
+اكتب بعد السؤال أي إجابة مؤكدة ليتمكن مسؤول تقنية المعلومات من تأكيدها أو تصحيحها.
+أنشئ `docs/it-form.html` بالأمر المذكور في **Make the form for IT**، وقدّم النموذج إلى تقنية المعلومات.
+راجع الإجابات مع من قدّمها ثم سجّل الإجابات المؤكدة في `docs/it.md`.
+
+يأتي قسم **نظرة سريعة**، إن استُخدم، بعد سطر الإصدار مباشرةً. ابدأ بالسطر الثابت
+`- أجاب عنه: <الاسم أو الوظيفة>`، ثم اكتب حتى أربع نقاط بصيغة `- **<نقطة مختصرة>** <جملة واحدة>.`.
+لخّص أهم القيود وعدد المسائل المفتوحة من الإجابات المؤكدة. عند غياب القسم تظهر علامة `—` في خانة «أجاب عنه».
 
 أبقِ العناوين العربية كما هي، واحذف ما لا ينطبق منها. استخدم الكلمات الثابتة الآتية.
 
@@ -349,6 +387,10 @@ no requests, keep the table header and write `No requests.` below it.
 ```markdown
 # وثيقة تقنية المعلومات: <اسم المشروع>
 > الإصدار 1 · مسودة
+
+## نظرة سريعة
+- أجاب عنه: <الاسم أو الوظيفة>
+- **<نقطة مختصرة>** <جملة واحدة>.
 
 ## الأدوات المسموح بها
 - **<السؤال؟>** <الإجابة.>
@@ -407,3 +449,159 @@ no requests, keep the table header and write `No requests.` below it.
 |---|---|---|---|---|---|
 | <الطلب> | <السبب> | <الاسم أو الوظيفة> | <التاريخ> | <التاريخ أو —> | <الحالة> |
 ```
+
+### الأسئلة بالعربية
+
+اختر من الأسئلة التالية ما يحتاجه المشروع. اتبع شروط الاختيار المذكورة تحت كل مجموعة في **The questions**.
+
+#### الأدوات المسموح بها
+
+- ما الأدوات المثبّتة على الحواسيب التي سيستخدمها المطوّر، مثل Python أو Node.js أو Git أو VS Code؟
+- أين توجد قائمة البرامج المعتمدة؟
+- هل يستطيع المطوّر تثبيت أدوات إضافية، ومن يوافق على ذلك؟
+- هل يحصل المطوّر على صلاحيات إدارة الحاسوب؟
+- هل يستطيع المطوّر الوصول من هذه الحواسيب إلى مواقع استضافة الكود ومستودعات الحزم وأدوات الذكاء الاصطناعي التي يحتاج إليها؟
+
+#### جهة الاتصال والطلبات
+
+- من جهة الاتصال لدينا في تقنية المعلومات؟
+- من يوافق على كل نوع من الطلبات؟
+- كيف نرسل الطلب، بالبريد الإلكتروني أم بتذكرة دعم أم عبر نموذج؟
+- من هو المسؤول عن النظام في سجلّ تقنية المعلومات؟
+- كم يستغرق تنفيذ كل طلب نحتاج إليه، مثل تثبيت أداة أو توفير خادم أو تعديل جدار الحماية أو إنشاء اسم وعنوان جديدين أو فتح حساب؟
+
+#### المتصفح
+
+- ما المتصفح والإصدار اللذان سيستخدمهما الموظفون، مثل Edge أو Chrome أو كليهما؟
+- هل تتحدّث المتصفحات تلقائيًا أم تبقى بعض الحواسيب على إصدار أقدم؟
+- هل يُسمح باستخدام Chrome إذا احتاج إليه المشروع؟
+
+#### نقل الملفات
+
+- هل يمكن استخدام وحدة تخزين USB شخصية أم يجب استخدام وحدة تعتمدها الشركة؟
+- كيف ندخل الكود أو ملفات التثبيت أو التحديثات إلى الشركة؟
+- كيف نسلّم النظام بعد اكتماله والتحديثات اللاحقة؟
+- هل توجد قيود على حجم الملفات أو نوعها، مثل ملفات .exe أو .zip؟
+
+#### الخوادم
+
+- هل توفّر تقنية المعلومات الخادم؟
+- من يُعدّ الخادم، ومن يتولّى تحديثه؟
+- هل يمكن تشغيل النظام في السحابة أم يجب تشغيله على خادم الشركة؟
+- هل يجب أن تبقى البيانات داخل البلد؟
+- ما نظام التشغيل وصورة الخادم الجاهزة اللذان يُسمح باستخدامهما؟
+- ما برامج الحماية التي يجب أن تبقى على الخادم، وما وظائف النظام التي قد تمنعها؟
+- ما النسخ التي نحتاج إليها للتطوير والاختبار والاستخدام الفعلي؟
+- من يُسمح له باستخدام نسخة التشغيل الفعلي؟
+- هل يجوز نسخ السجلات الحقيقية إلى نسخة الاختبار؟
+- ما أقصى مدة مقبولة لإعادة تشغيل النظام بعد تعطّله؟
+- ما مقدار العمل المحفوظ الذي يمكن قبول فقده؟
+- متى جرى آخر اختبار لاستعادة نسخة احتياطية للتأكد من نجاح الاستعادة؟
+- إذا تعطل الخادم أو مبدّل الشبكة أو وصلة الشبكة أو انقطعت الكهرباء، فهل يتوفر بديل أم يتوقف النظام؟
+- هل يعتمد تشغيل هذا النظام أو إصلاحه على شخص واحد؟
+
+#### الشبكة وجدار الحماية
+
+- ما المنافذ التي يُسمح بفتحها؟
+- هل يمكن الوصول إلى النظام عبر الإنترنت أم من شبكة الشركة فقط؟
+- من أي المكاتب يجب أن يكون الوصول إلى النظام ممكنًا؟
+- هل تفكّ الشبكة تشفير الاتصالات الآمنة لفحصها؟
+- هل يجب أن تمر الاتصالات عبر خادم وسيط؟
+- هل تقطع الشبكة الاتصالات إذا بقيت دون نشاط مدةً معينة؟
+- ما اسم الموقع وعنوان الشبكة اللذان سيستخدمهما الناس، ومن ينشئ كلًا منهما؟
+- ما العناوين الخارجية التي يُسمح للخادم نفسه بالاتصال بها؟
+
+#### قاعدة البيانات
+
+- ما قاعدة البيانات والإصدار اللذان يُسمح باستخدامهما، مثل Oracle أو SQL Server أو PostgreSQL؟
+- من ينشئ قاعدة البيانات، تقنية المعلومات أم المطوّر؟
+- من يدير قاعدة البيانات؟
+- هل يحصل المطوّر على صلاحية القراءة فقط أم على صلاحيات كاملة؟
+- هل يمكن توفير قاعدة بيانات منفصلة للاختبار بسجلات وهمية؟
+
+#### تسجيل الدخول
+
+- كيف يسجّل الموظفون دخولهم حاليًا، مثل استخدام LDAP أو Active Directory أو Keycloak؟
+- هل يجب أن يستخدم التطبيق طريقة الدخول نفسها أم يمكن أن يكون له حساباته الخاصة؟
+- إذا استخدم التطبيق Keycloak، فهل تسجّله تقنية المعلومات وتزوّدنا بإعدادات الاتصال؟
+- إذا استخدم التطبيق LDAP، فهل توفّر تقنية المعلومات حساب خدمة للقراءة فقط وعنوان الخادم واتصالًا آمنًا؟
+- ما مجموعات الموظفين التي ينبغي أن تحصل على كل دور في التطبيق؟
+- هل تستطيع تقنية المعلومات توفير حساب اختبار لكل دور؟
+- هل يلزم تسجيل الدخول بخطوتين؟
+- هل ينشئ دليل الحسابات الحسابات أو يحذفها تلقائيًا، وكم يستغرق تطبيق هذه التغييرات؟
+- كيف يُلغى الوصول عند مغادرة أحد الموظفين، ومتى؟
+- ما المدة المسموح بها لبقاء المستخدم مسجّل الدخول من دون نشاط؟
+
+#### الشهادة والاتصال الآمن
+
+- هل تدير تقنية المعلومات اتصال HTTPS عند بوابتها أم يديره النظام نفسه؟ وهل تشترط تقنية المعلومات استخدام HTTP غير المشفّر خلف البوابة؟
+- من يوفّر الشهادة؟
+- متى تنتهي صلاحية الشهادة، ومن يجدّدها؟
+- ما أقدم إصدار من بروتوكول الاتصال الآمن تسمح به الشركة؟
+- هل تُشفّر البيانات المحفوظة، بما فيها النسخ الاحتياطية، ومن يُسمح له باستخدام مفاتيح التشفير؟
+
+#### العمل من خارج المكتب
+
+- هل يُسمح للمطوّر بالعمل من خارج المكتب؟
+- إذا سُمح له بذلك، فكيف يتّصل بأنظمة الشركة، مثل الاتصال عبر شبكة VPN؟
+- إذا لم يُسمح له بذلك، فأين سيعمل داخل المكتب؟
+
+#### قبل الإطلاق
+
+- هل يلزم فحص أمني، ومن يجريه، وكم يستغرق؟
+- من يوقّع الموافقة على الإطلاق؟
+- هل توجد أيام أو أوقات محددة للإطلاق؟
+
+#### بعد الإطلاق
+
+- هل يحتفظ المطوّر بصلاحية وصول كاملة أو محدودة إلى الخادم وقاعدة البيانات أم ينتهي وصوله؟
+- إذا انتهى وصول المطوّر، فكيف يستعيده وكم يستغرق ذلك؟
+- هل يبلّغ المستخدم عن مشكلته إلى مكتب الدعم أم إلى المطوّر مباشرة؟
+- متى يُسمح بإجراء التحديثات؟
+- عند إيقاف النظام نهائيًا، من يزيل النظام وسجلاته ونسخه الاحتياطية القديمة؟
+- كم يجب الاحتفاظ بالسجلات قبل حذفها؟
+
+#### الكود ونشر النظام
+
+- هل تحتاج الشركة إلى الكود المصدري الكامل، ومن يملكه؟
+- هل لدى الشركة خادم Git خاص، مثل خادم GitLab تديره الشركة؟
+- هل يجب حفظ الكود فيه من اليوم الأول أم يُنقل إليه عند التسليم؟
+- من يمنح المطوّر حساب Git، وما الصلاحيات التي يتيحها هذا الحساب؟
+- هل يُسمح بنقل الكود إلى خارج خادم الشركة؟
+- من ينشر الإصدار للاستخدام الفعلي، وهل يتم النشر آليًا أم يدويًا؟
+- إذا كان النشر آليًا، فمن يكتب خطواته الآلية؟
+- إذا حدث خلل بعد نشر إصدار، فمن يعيد آخر إصدار سليم؟
+- هل سبق اختبار إعادة آخر إصدار سليم؟
+- ما الذي تحتاج إليه تقنية المعلومات في حزمة تسليم واحدة عند الإطلاق ومع الكود، بما يشمل خطوات الإعداد ومتطلبات التشغيل وطريقة تسليم كلمات المرور بأمان؟
+
+#### دوكر والحاويات
+
+- هل يُسمح باستخدام Docker أو نظام آخر للحاويات، وهل تستخدمه الشركة؟
+- هل يعمل النظام على الخادم مباشرة أم داخل حاويات، وما النظام الذي يشغّلها، مثل Docker أو Kubernetes أو OpenShift؟
+- هل يجب جلب صور الحاويات من سجلّ خاص أم يجوز تنزيلها من الإنترنت؟
+- ما صور الحاويات الأساسية المعتمدة؟
+- من يدير حاويات التشغيل الفعلي ويحدّثها؟
+
+#### كلمات المرور والمفاتيح
+
+- أين يجب حفظ كلمات مرور النظام ومفاتيحه؟
+- هل تغيّرها تقنية المعلومات يدويًا أم تتغيّر تلقائيًا؟
+- من يُبلغ المطوّر عند تغييرها؟
+
+#### مراقبة النظام
+
+- أين تُرسل سجلات نشاط النظام؟
+- كم يُحتفظ بهذه السجلات؟
+- من يُبلّغ إذا تعطل النظام أو توقّف وصول السجلات؟
+- من يراقب المساحة المتبقية على القرص؟
+
+#### احتياجات أخرى للمشروع
+
+- إذا كان النظام يرسل بريدًا إلكترونيًا، فكيف يرسل من عنوان تابع للشركة؟
+- إذا كان النظام يرسل رسائل نصية أو يقبل المدفوعات، فأي مزوّد يُسمح باستخدامه ومن يملك الحساب لديه؟
+- إذا كان النظام يتصل بأنظمة أخرى في الشركة، فما الأنظمة المتاحة له، وهل يستطيع المطوّر استخدام نسخ اختبار منها، ومن جهة الاتصال؟
+- إذا كان النظام يستخدم بيانات شخصية، فكم تُحفظ ومن يُسمح له بالاطلاع عليها؟
+- إذا كان النظام يعمل على حواسيب أو هواتف تديرها الشركة، فما إصدارات Windows وطرازات الهواتف التي يجب دعمها؟
+- إذا احتاج المشروع إلى مشتريات، فمن يدفع ثمن التراخيص والخوادم، وكم تستغرق عملية الشراء؟
+- إذا كانت الجهة تفرض قواعد لإمكانية الوصول في هذه الواجهات، كما في بعض الخدمات العامة، فما معيار إمكانية الوصول الذي يجب الالتزام به؟
+- إذا كان المشروع حكوميًا ويستخدم سحابة عامة، فما اسم الاعتماد الحكومي المطلوب لاستخدامها؟

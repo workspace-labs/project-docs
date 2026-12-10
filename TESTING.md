@@ -1,6 +1,33 @@
 # How project-docs was tested
 
-**Last verified 2026-12-10 · Version 0.24.0** · 671 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips in each.
+**Last verified 2026-12-11 · Version 0.25.0** · 690 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips in each.
+
+## 0.25.0 — the teal IT document and form (2026-12-11)
+
+The document tests check the new fixed lines under **At a glance** and **نظرة سريعة**,
+the Draft form instructions, and the 101 Arabic questions in the same 17 groups as English.
+The generator tests check both languages, the old source without a summary, the four-point
+limit, and answered and unanswered questions. The form takes only selected questions,
+removes the reference's inline guidance and Markdown marks, and prints confirmed answers.
+Tests also check the status badges, original tracking cells and no-requests text, the offline
+policy, bundled font licences, and refusals that preserve existing files.
+
+The A4 checks print the Cedar document and form in both languages at 10 mm and 15 mm in
+Chrome and native macOS WebKit. The Cedar examples also passed at the default margins
+(14 mm at top, 16 mm at bottom, 17 mm at the sides). Both filled examples print on two
+sheets in each engine and margin setting, with the mast on the first sheet and the
+small WorkSpace Labs credit after the approval block on the final sheet. The 46-request
+tracker retains all records in order. The two 64-question forms keep each prefilled
+answer with its question and hold the tracking grid, notes and signatures together.
+
+The form check measures ink from the writing rows and lines independently of the folio.
+A form with its last-page expansion disabled left 120 mm unused and failed the check.
+The 101-question drafts in both languages also passed at the default margins. They print
+on seven sheets with the last sheet filled with tracking rows and notes. All 31 protected
+HTML files matched their SHA-256 baseline. The font coverage check passed.
+
+Still to verify in use are a live IT exchange, physical printing, the Safari print dialog
+and printing on other operating systems.
 
 ## 0.24.0 — the IT document (2026-12-10)
 

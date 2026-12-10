@@ -2,7 +2,8 @@
 // Builder's check for printed pages. Prints a page to A4 (with a local Chrome,
 // or measures a PDF made elsewhere, such as by WebKit) and checks every page against the owner's rule: no page
 // may leave more than a quarter of its printable height empty, except the first and last page of a Plan and the
-// last page of a meeting form or project document. It also refuses titles left alone at a page foot,
+// last page of a meeting form or filled project document. An IT form's last writing area is checked
+// against its reserved folio band. It also refuses titles left alone at a page foot,
 // gaps inside Plan and project-document pages, split entries and document table rows, and misplaced credits.
 //
 //   node tools/page-fill.js [--kind plan|form|document] [--margin 10] file.html …
@@ -22,6 +23,7 @@ const { markSource, checkBoundaries } = require('./print-boundaries.js');
 const { execFileSync } = require('node:child_process');
 
 const LIMIT = 0.25;
+const FOLIO_RESERVE = 10; // millimetres, including the allowance for paper rounding
 const MM = 72 / 25.4;
 const A4 = { w: 595.28, h: 841.89 };
 const CHROMES = [
@@ -104,9 +106,9 @@ function textPages(pdf) {
   });
 }
 
-// Lowest inked row inside the printable area, per page, as a share of that area.
-function inkFills(pdf, pages, margins, work) {
-  execFileSync('pdftoppm', ['-r', '40', '-gray', pdf, path.join(work, 'p')]);
+// Inked row positions inside each printable area, leaving out IT form folios.
+function inkFills(pdf, pages, margins, work, itForm = false) {
+  execFileSync('pdftoppm', ['-r', itForm ? '72' : '40', '-gray', pdf, path.join(work, 'p')]);
   return fs.readdirSync(work).filter((f) => /^p-\d+\.pgm$/.test(f)).sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10)).map((f, page) => {
     const pgm = fs.readFileSync(path.join(work, f));
     let i = 0; const fields = [];
@@ -118,22 +120,28 @@ function inkFills(pdf, pages, margins, work) {
     }
     i++;
     const [, w, h] = fields.map(Number), px = pgm.subarray(i), s = h / pages[page].h;
-    const top = Math.round(margins.t * MM * s), bottom = h - Math.round(margins.b * MM * s);
+    const reserve = itForm ? FOLIO_RESERVE : 0;
+    const top = Math.round(margins.t * MM * s), bottom = h - Math.round((margins.b + reserve) * MM * s);
     let last = top;
-    for (let y = top; y < bottom; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 230) { last = y; break; }
-    return (last - top) / (bottom - top);
+    let gap = 0;
+    for (let y = top; y < bottom; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 230) {
+      gap = Math.max(gap, y - last);
+      last = y;
+      break;
+    }
+    return { fill: (last - top) / (bottom - top), gap: gap / (bottom - top) };
   });
 }
 
 // pdfinfo normally describes only the first sheet. Request the physical media box of every page.
-function check(pdf, { kind = 'plan', margins, work, furniture = false }) {
+function check(pdf, { kind = 'plan', margins, work, furniture = false, itForm = false }) {
   const pages = textPages(pdf);
   const info = execFileSync('pdfinfo', ['-f', '1', '-l', String(pages.length), '-box', pdf], { encoding: 'utf8', maxBuffer: 16 << 20 });
   const boxes = new Map();
   for (const m of info.matchAll(/^Page\s+(\d+) MediaBox:\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/gm)) {
     boxes.set(+m[1], { width: +m[4] - +m[2], height: +m[5] - +m[3] });
   }
-  const inks = inkFills(pdf, pages, margins, work);
+  const inks = inkFills(pdf, pages, margins, work, itForm);
   const out = pages.map((p, k) => {
     const problems = [], reviews = [], size = boxes.get(k + 1);
     const a4 = Boolean(size && Math.abs(size.width - A4.w) < 1.5 && Math.abs(size.height - A4.h) < 1.5
@@ -142,7 +150,7 @@ function check(pdf, { kind = 'plan', margins, work, furniture = false }) {
     const top = margins.t * MM, bottom = p.h - margins.b * MM, height = bottom - top;
     // The generated A4 view reserves its last ten millimetres for folios.
     // Count only body text there so a low folio cannot satisfy a fill check.
-    const bodyEnd = furniture ? bottom - 10 * MM : bottom;
+    const bodyEnd = furniture ? bottom - FOLIO_RESERVE * MM : bottom;
     const lines = p.lines.filter((l) => /[\p{L}\p{N}]/u.test(l.text) && (l.y0 + l.y1) / 2 >= top - 1 && (l.y0 + l.y1) / 2 <= bodyEnd + 1);
     let end = top, gap = 0;
     for (const line of lines) {
@@ -151,18 +159,29 @@ function check(pdf, { kind = 'plan', margins, work, furniture = false }) {
     }
     const leading = lines.length ? Math.max(0, (lines[0].y0 - top) / height) : 0;
     const textFill = (end - top) / height;
-    const exempt = k === pages.length - 1 || (kind === 'plan' && k === 0);
-    if (!exempt) {
+    const last = k === pages.length - 1;
+    const exempt = (last && !itForm) || (kind === 'plan' && k === 0);
+    const ink = inks[k];
+    if (itForm) {
+      const blank = 1 - ink.fill;
+      if (last) {
+        // The writing lines grow in increments up to 8.4 mm. Allow the
+        // last increment and raster rounding, with the folio excluded.
+        const blankMm = blank * (height / MM - FOLIO_RESERVE);
+        if (blankMm > 10) problems.push(`leaves ${Math.round(blankMm)} mm empty between the form body and the folio`);
+      } else if (blank > LIMIT) problems.push(`leaves ${Math.round(blank * 100)}% empty below its writing area`);
+      if (ink.gap > LIMIT) problems.push(`has a ${Math.round(ink.gap * 100)}% gap inside the form body`);
+    } else if (!exempt) {
       if (kind === 'plan' || kind === 'document') {
         if (1 - textFill > LIMIT) problems.push(`leaves ${Math.round((1 - textFill) * 100)}% empty below its text`);
         if (leading > LIMIT) problems.push(`leaves ${Math.round(leading * 100)}% empty above its first text`);
         else if (gap > LIMIT) problems.push(`has a ${Math.round(gap * 100)}% gap inside the page`);
       } else {
-        if (1 - inks[k] > LIMIT) problems.push(`leaves ${Math.round((1 - inks[k]) * 100)}% empty`);
+        if (1 - ink.fill > LIMIT) problems.push(`leaves ${Math.round((1 - ink.fill) * 100)}% empty`);
         else if (1 - textFill > LIMIT || gap > LIMIT) reviews.push(`looks full, but its text ends ${Math.round((1 - textFill) * 100)}% above the foot (largest gap ${Math.round(gap * 100)}%): look at it`);
       }
     }
-    const result = { page: k + 1, a4, size, text: Math.round(textFill * 100), ink: Math.round(inks[k] * 100), exempt, problems, reviews };
+    const result = { page: k + 1, a4, size, text: Math.round(textFill * 100), ink: Math.round(ink.fill * 100), exempt, problems, reviews };
     if (kind === 'document') result.maxGap = Math.max(gap, 1 - textFill);
     return result;
   });
@@ -200,27 +219,29 @@ function inspect(src, { margin, kind, pdf }) {
       renderCopy(html, pageRule(used), pdf, 'chrome');
     }
     const type = kind || kindOf(html), document = type === 'document';
-    const furniture = document && html.includes('data-document-name=') && html.includes('.document-sheet-footer');
-    const result = check(pdf, { kind: type, margins, work, furniture });
+    const it = document && /<main\b[^>]*\bdata-document-kind="it"/.test(html);
+    const itForm = it && /<main\b[^>]*\bdata-it-form="true"/.test(html);
+    const furniture = document && html.includes('data-document-name=') && (it || html.includes('.document-sheet-footer'));
+    const result = check(pdf, { kind: type, margins, work, furniture, itForm });
     const planner = document && /<main class="project-document planner"/.test(html);
-    const marks = markSource(html, { document, planner });
+    const marks = markSource(html, { document, planner, it, itForm });
     if (result.pages.every((p) => p.size) && (document || (result.pages.length > 1 && marks.groups.some((g) => g.role !== 'body')))) {
       const native = /Quartz|WebKit/i.test(result.producer);
       const painted = path.join(work, 'marked.pdf');
       // WKPrintOperation takes its paper and margins from NSPrintInfo; Chrome uses the page rule.
       const override = own && margin != null ? pageRule(margin) : '';
       renderCopy(marks.html, (native ? override : pageRule(used)) + marks.css, painted, native ? 'webkit' : 'chrome');
-      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native, planner });
+      let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native, planner, it, itForm });
       if (!matched && native && override) {
         // A native caller may have specified only NSPrintInfo margins and kept the source CSS.
         const unchangedCSS = path.join(work, 'native-paper.pdf');
         renderCopy(marks.html, marks.css, unchangedCSS, 'webkit');
-        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native, planner });
+        matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native, planner, it, itForm });
       } else if (!matched && !native) {
         // A saved Chrome PDF can get its paper and margins from the print settings instead of CSS.
         const paper = path.join(work, 'paper.pdf');
         renderCopy(marks.html, override + marks.css, paper, 'chrome-paper');
-        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document, planner });
+        matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document, planner, it, itForm });
       }
       if (!matched) result.pages[0].reviews.push(document
         ? 'the source reprint has different pagination; check headings, table rows and the credit visually'

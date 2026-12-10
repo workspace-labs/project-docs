@@ -18,6 +18,9 @@ The printable Handover uses Alexandria by The Alexandria Project Authors
 (github.com/Gue3bara/Alexandria). The static font weights come from the Google Fonts variable file.
 The SIL Open Font License 1.1 sits next to them in `skills/project-docs/assets/document/fonts/`.
 
+The printable IT document and IT form use Plus Jakarta Sans in English and Alexandria in Arabic.
+Their SIL Open Font License 1.1 files are beside the fonts in `skills/project-docs/assets/document/fonts/`.
+
 The client PRD embeds Patrick Hand, Playfair Display Italic and Dancing Script in English, and
 Playpen Sans Arabic, Figtree and Rakkas in Arabic. Each family's original SIL Open Font License 1.1
 and copyright credit are beside its font in `skills/project-docs/assets/document/fonts/`. The month

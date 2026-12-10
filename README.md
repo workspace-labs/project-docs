@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.24.0** · 671 tests (20 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.25.0** · 690 tests (19 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -30,7 +30,8 @@ In your project:
 | `docs/prd.md` | **PRD**: what it is, why, who it's for, what it must do, what it will NOT do, how we know it worked | always |
 | `docs/prd.html` | **Printable PRD** in English or right-to-left Arabic | after PRD approval |
 | `docs/it.md` | **IT document**: what the developer needs from the client's IT, the rules the project must follow, and which requests are still open | after an approved client PRD and before the TRD |
-| `docs/it.html` | **Printable IT document** in English or right-to-left Arabic | after IT document approval |
+| `docs/it-form.html` | **Printable questions for IT** in English or right-to-left Arabic | after choosing the questions and before IT replies |
+| `docs/it.html` | **Printable IT document** in teal, in English or right-to-left Arabic | after IT document approval |
 | `docs/trd.md` | **TRD**: what it is built with, what its AI part may decide alone and what a person approves, what it costs to run and who pays, the rules it follows, how the code is written, where the code is kept, and why each choice | always |
 | `DESIGN.md` | **The look**: colors, fonts, shapes, pieces, must-have rules and ready values every AI copies | when it has screens |
 | `docs/data.md` | **Data**: every table and column, with personal 🔒 and secret 🔐 data marked | when it saves anything |
@@ -83,9 +84,12 @@ English by default; **Arabic** turns every document, and the preview, right to l
 
 After approval of the PRD, IT document or Handover, the skill makes a self-contained HTML page and
 offers an A4 PDF. A PRD uses a planner layout and can show a picture of the people and services linked
-to its requirements. Bold phrases can highlight a success measure. The IT document and Handover
-share a layout and have tables for IT requests and maintenance terms, respectively. Each page keeps
-the approved document's words and stamp. See [how to make and print the pages](skills/project-docs/references/doc-page.md).
+to its requirements. Bold phrases can highlight a success measure. The IT document uses a teal layout
+with an optional summary, answer tables and request tracking. Handover includes the maintenance terms.
+
+Before IT answers, run `node "<this skill's folder>/scripts/doc-page.js" docs/it.md --form` from the
+project folder. The printable form contains the questions selected for the project, with any confirmed
+answers already filled in for IT to check. See [how to make and print the pages](skills/project-docs/references/doc-page.md).
 
 Before Plan approval, the skill shows what the builder would still have to guess and where each answer
 or open choice belongs. Open `docs/read.html` to read the developer's documents (TRD, Design, Data, Security) as Drawing Sheets, with diagrams,
@@ -168,7 +172,7 @@ website before we build it."
 [`skills/project-docs/examples/cedar-clinic/`](skills/project-docs/examples/cedar-clinic/) holds a filled
 meeting form, its generated HTML page and all eight planning documents for a made-up clinic booking website, and
 [`cedar-clinic-ar/`](skills/project-docs/examples/cedar-clinic-ar/) the documents in Arabic. Both include
-printable PRD, IT document and Handover pages and a fictional maintenance record.
+printable PRD, IT document, IT questions and Handover pages and a fictional maintenance record.
 [`study-timer/`](skills/project-docs/examples/study-timer/) shows a tiny offline tool: it saves nothing and one
 student builds it for themselves, so it has no data document, no handover and no delivery steps, and its security page is short, with "None" wherever nothing applies.
 [`notes-digest/`](skills/project-docs/examples/notes-digest/) shows a small product that uses an AI model: what the AI
