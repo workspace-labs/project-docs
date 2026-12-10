@@ -19,6 +19,10 @@ Gather first · How to make the steps · Delivery steps · The status of a step 
   TRD's **Brain** that is not `None`) adds one step of its own, after the steps that build the back end:
   write the API guide, `docs/api.md` (written during the build, never up front).
 - **PRD → Who decides** and the **Handover** document: they decide the delivery steps (below).
+- **[IT document](it.md) → Browser:** when it names browsers staff use, put each exact browser and agreed
+  version in the **Functional test** step before handover, or the step that tests the browser flow
+  when there is no separate Functional test. Use the agreed update rule where IT maintains the version.
+  Ask for evidence of the checks in every named browser, with the version and result recorded by the builder.
 - **Design, Data, Security:** the look is used from the first screen; tables and secrets go in the step
   that first needs them.
 - An existing `docs/plan.md`: keep its steps and progress history; update only statuses and checks affected
@@ -82,7 +86,7 @@ Gather first · How to make the steps · Delivery steps · The status of a step 
 - An unchecked step that needs a `TBD` choice gets the status `⛔ waits for TBD: <the words of that TBD line>`: exactly
   the words between `TBD:` and `. Decided when`, never shortened, so the open choice can be found. A step
   that depends on a blocked step waits for the same open `TBD`, even when the dependency is indirect.
-  If it needs more than one, name the first in document order (PRD, TRD, Design, Data, Security, Handover)
+  If it needs more than one, name the first in document order (PRD, IT document, TRD, Design, Data, Security, Handover)
   and in line order within a document. Say what else it waits for in the step's check. A step can itself
   settle a `TBD` (signing up with an already agreed host decides the account) and says so in its check.
 - **Personal data stays private from the first step.** A step that shows personal data to anyone comes
@@ -416,7 +420,7 @@ statuses and these delivery step names. Keep `M1`, `M4` and `TRD` as they are.
 
 ضع المسار الأساسي قبل ما يعتمد عليه من ترجمة أو أدلة أو اختبارات. إذا توقفت خطوة بسبب قرار لم يُحسم،
 تنتظر الخطوة التي تعتمد عليها القرار نفسه، ولو كان الاعتماد غير مباشر. عند وجود أكثر من قرار مفتوح،
-اكتب الأول حسب ترتيب الوثائق (PRD، ثم TRD، ثم التصميم، ثم البيانات، ثم الأمان، ثم التسليم) وترتيب الأسطر
+اكتب الأول حسب ترتيب الوثائق (PRD، ثم وثيقة تقنية المعلومات، ثم TRD، ثم التصميم، ثم البيانات، ثم الأمان، ثم التسليم) وترتيب الأسطر
 داخل كل وثيقة. اذكر باقي القرارات تحت **كيف نعرف أنها تعمل**.
 
 قبل طلب اعتماد الخطة، اقرأ كل وثائق المشروع كما يقرؤها مطوّر عليه أن يبدأ غدًا دون محادثة أخرى. دوّن
@@ -453,6 +457,10 @@ statuses and these delivery step names. Keep `M1`, `M4` and `TRD` as they are.
 أضف الفحوص المشروطة إلى الخطوة التي تحتاجها، داخل **تغطي** و**كيف نعرف أنها تعمل**، دون أنواع وثائق
 جديدة. أعد استخدام الإجابات المعتمدة؛ وإذا غاب قرار يؤثر في الفحص، فاحسمه في وثيقته بالطريقة
 المعتادة مع «لم يُحسم بعد» والاعتماد:
+- إذا سمّت [وثيقة تقنية المعلومات](it.md) متصفحات يستخدمها الموظفون، فأدرج كل متصفح وإصداره المتفق عليه
+  في **الاختبار الوظيفي** قبل التسليم، أو في خطوة اختبار العمل في المتصفح إذا لم توجد خطوة اختبار وظيفي مستقلة.
+  اتبع قاعدة التحديث المتفق عليها إذا كانت تقنية المعلومات تتولى تحديثه. اطلب دليل الفحوص في كل متصفح مذكور
+  مع الإصدار والنتيجة اللذين يسجّلهما المطوّر.
 - زمن الانتظار مهم لمسار محدّد: في أول خطوة تجعله قابلًا للاستخدام، اذكر **TRD: السرعة**. قِس الزمن من
   البداية إلى الاكتمال المتفق عليهما، على الجهاز وتحت الحمل المذكورين هناك. عند تنفيذ الفحص، سجّل
   الزمن المقاس ونجاح الفحص أو فشله حسب الهدف المتفق عليه.

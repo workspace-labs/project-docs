@@ -17,6 +17,11 @@ Gather first · The questions · The read-back · Print after approval · The do
 - **TRD → Where it lives:** where it will be installed and run, and who can reach it, to suggest a maintenance rhythm.
 - **TRD → Running cost:** what is paid to keep it running and who pays it now. Never ask it again: the
   Handover only says who pays and renews from the handover on.
+- **[IT document](it.md):** reuse code ownership, where the code may live and the agreed handover pack
+  under **What is handed over**. Carry deployment and rollback ownership into **Running it**. Reuse the
+  after-go-live access, helpdesk and update rules under **First weeks after go-live**, **Running it** and
+  **Maintenance and updates** where they apply. In **Retiring it**, name who removes the system, its
+  records and old backups, and how long records are kept first. Check those answers against Data.
 - **Data → How long it's kept:** what happens to the data when the project is retired.
 - **Data → If this copy is lost:** where the readable copy is and how much may be lost. Never ask it again:
   the Handover only says who makes that copy.
@@ -131,6 +136,11 @@ says so in one line ("لا شيء: لن يُعلن عنه.").
 في مشروع العميل، اطلب اعتماد الوثيقة من الشخص المخوّل من جهة العميل والمذكور في **من يقرر** في PRD.
 قد يكون هو المالك إن كانت له هذه الصلاحية، وقد يختلف عن الشخص الذي يوقّع عند التسليم. إذا لم تتضح
 جهة الاعتماد، فاسأل العميل وسجّل الإجابة في الأسطر الحالية من **من يقرر** باتباع خطوات التغيير المعتادة.
+
+استخدم إجابات [وثيقة تقنية المعلومات](it.md) عن ملكية الكود ومكانه وحزمة التسليم تحت **ما يُسلَّم**،
+ومسؤولية النشر والرجوع إلى الإصدار السابق تحت **تشغيله**. وزّع قواعد الوصول والدعم والتحديث بعد الإطلاق
+بين **الأسابيع الأولى بعد الإطلاق** و**تشغيله** و**الصيانة والتحديثات** بحسب ما ينطبق. تحت **إيقافه**،
+اذكر من يحذف النظام والسجلات والنسخ الاحتياطية القديمة ومدة حفظ السجلات قبل حذفها. طابق الإجابات مع البيانات.
 
 مواعيد الزيارات ومهلة الإصلاح والجهة التي تتلقى النتائج بنود يُتفق عليها مع العميل. اقترح الوتيرة المناسبة
 للمشروع من [مرجع الصيانة](maintenance.md)، واسأل العميل عمّا يوافق عليه. تُحسب مهلة الإصلاح بالأيام

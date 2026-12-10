@@ -1,0 +1,20 @@
+/* The six tracking columns share the document grid. Fixed widths keep the
+   columns aligned when the print engine lays out each table row separately. */
+.it-tracking { table-layout: fixed; }
+.it-tracking tr > :nth-child(1) { width: 19%; }
+.it-tracking tr > :nth-child(2) { width: 21%; }
+.it-tracking tr > :nth-child(3) { width: 16%; }
+.it-tracking tr > :nth-child(4),
+.it-tracking tr > :nth-child(5) { width: 14%; }
+.it-tracking tr > :nth-child(6) { width: 16%; }
+.it-tracking .tracking-date { text-align: right; }
+.tracking-status {
+  display: inline-block;
+  padding: 0 1.2mm;
+  border-radius: 2mm;
+  font-size: .94em;
+  font-weight: 600;
+}
+.tracking-status.waiting { background: #fff2d9; color: #785100; }
+.tracking-status.received { background: #e2f3e9; color: #185d39; }
+.tracking-status.refused { background: #fbe9e9; color: #8b3030; }

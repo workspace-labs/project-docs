@@ -11,6 +11,12 @@ Gather first · The questions · How it's protected · The read-back · The docu
 ## Gather first
 
 - **TRD → Work rules:** every security rule the workplace set.
+- **[IT document](it.md):** under **Secrets**, reuse where keys and passwords are kept, who changes
+  them and who is told. Under **How it's protected**, record encryption of stored records and backups,
+  who has the keys, and whether the go-live security check is required, with who runs it and how long
+  it takes. Use **Audit** for the audit log's destination and retention when the project needs that log.
+  Under **Work rules**, record where the other system logs go, how long they are kept, and who watches
+  disk space. Under **If something goes wrong**, record who is told when the system or its logs stop.
 - **TRD → Outside services:** everything outside the project it talks to (over the internet or the client's
   network), and what it sends there.
   When the hosting company keeps personal data (the TRD's "Where it lives"), it is an outside service too.
@@ -70,8 +76,10 @@ its line says so with **None:** and why.
   it, and know the person by that company's account ID, never by their email. With the client's own
   directory, check every sign-in with that directory itself, never with a copy of the passwords.
 - **Connections:** when the product uses a network, use HTTPS/TLS with certificate validation for its
-  pages, API and outside-service connections. Never turn certificate checks off. A fully offline tool
-  says **None:** it has no network connection.
+  pages, API and outside-service connections. Never turn certificate checks off. If IT terminates HTTPS
+  at its gateway, record which connection it protects and whether the next connection is encrypted.
+  Resolve any conflict with the required protections with IT before choosing that setup. A fully offline
+  tool says **None:** it has no network connection.
 - **Audit:** when a role can open or change someone else's protected personal records, record the
   necessary actor and affected-record IDs, time, action and outcome, and where it came from when the
   project can know it. No part of the app (its screens, background jobs or anything else) can change an
@@ -147,6 +155,13 @@ heading says so in one line ("لا شيء: لا يحفظ شيئًا.").
 الأمان مفتوحة، مثل من يستطيع الدخول أو من يُبلّغ أولًا، فسجّلها هنا بصيغة «لم يُحسم بعد» المعتادة.
 إذا كان المالك المستخدم الوحيد، فاسأله عمّا يفعله أولًا عند حدوث مشكلة، ولا تسأل عمّن ينبغي إبلاغه
 إلا إذا أمكن أن يتأثر أشخاص آخرون أو بياناتهم. اذكر أن السطر لا ينطبق عندما لا يكون له محل.
+
+من [وثيقة تقنية المعلومات](it.md)، انقل قواعد حفظ المفاتيح وكلمات المرور وتغييرها وإبلاغ المعنيين تحت
+**الأسرار**. سجّل تشفير السجلات المحفوظة والنسخ الاحتياطية ومن يستخدم المفاتيح، ومتطلبات فحص الأمان قبل
+الإطلاق ومن يجريه وكم يستغرق، تحت **كيف يُحمى**. ضع وجهة سجل التدقيق ومدة حفظه تحت **التدقيق** عند الحاجة.
+ضع وجهة سجلات النظام الأخرى ومدة حفظها ومن يراقب مساحة التخزين تحت **قواعد العمل**، واذكر من يُبلّغ
+إذا توقف النظام أو سجلاته تحت **إذا حدث خطأ**. إذا انتهى اتصال HTTPS عند بوابة تقنية المعلومات، فاذكر
+ما تحميه البوابة وهل الاتصال بعدها مشفّر، واحسم مع تقنية المعلومات أي تعارض مع الحماية المطلوبة قبل اختيار الإعداد.
 
 إذا وُجد دخول أو حفظ لبيانات شخصية أو سرية أو استخدام لخدمة خارجية، أضف تحت **كيف يُحمى** أسطرًا
 قصيرة عمّا يستحق الحماية، ومن لا يُوثق به، وطريقة أو طريقتين لحدوث الضرر ← الحماية أو فحص الخطة.

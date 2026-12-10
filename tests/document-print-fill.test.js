@@ -53,12 +53,14 @@ function checkPrinted(pdf, source, margin, engine, dir) {
   // Check the literal credit in the unaltered PDF, independently of the colour-marked boundary check.
   const sheets = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).trimEnd().split('\f');
   assert.equal(sheets.length, result.pages.length);
-  assert.deepEqual(sheets.map((page) => (page.match(/WorkSpace\s+Labs/g) || []).length), sheets.map((_, i) => planner || i === sheets.length - 1 ? 1 : 0));
+  const credit = /WorkSpace\s+Labs/g;
+  assert.deepEqual(sheets.map((page) => (page.match(credit) || []).length), sheets.map((_, i) => planner || i === sheets.length - 1 ? 1 : 0));
 
   const bounds = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
   const pages = bounds.split('<page ').slice(1);
   for (const last of (planner ? pages : pages.slice(-1))) {
-    const creditY = Number(last.match(/<word [^>]*?yMin="([\d.]+)"[^>]*>WorkSpace<\/word>/)?.[1]);
+    const creditBox = /<word [^>]*?yMin="([\d.]+)"[^>]*>WorkSpace<\/word>/;
+    const creditY = Number(last.match(creditBox)?.[1]);
     const paperHeight = Number(last.match(/height="([\d.]+)"/)?.[1]);
     assert.ok(creditY >= paperHeight - (margin + 10) * 72 / 25.4 && creditY <= paperHeight - margin * 72 / 25.4,
       'the printed credit begins in the bottom ten millimetres of the final printable area');
@@ -83,6 +85,7 @@ function checkPrinted(pdf, source, margin, engine, dir) {
 const documents = [
   ['cedar-clinic', 'prd'], ['cedar-clinic', 'handover'], ['cedar-clinic-ar', 'prd'],
   ['cedar-clinic-ar', 'handover'], ['notes-digest', 'prd'], ['study-timer', 'prd'],
+  ['cedar-clinic', 'it'], ['cedar-clinic-ar', 'it'],
 ];
 for (const [engine, skip] of printers) {
   for (const [example, name] of documents) {
@@ -110,6 +113,24 @@ for (const [engine, skip] of printers) {
       const printText = checkPrinted(print(source, margin, engine, dir), source, margin, engine, dir);
       assert.deepEqual((printText.match(/LPRD\d{3}Z/g) || []).sort(), Array.from({ length: 72 }, (_, i) => `LPRD${String(i + 1).padStart(3, '0')}Z`));
       assert.equal((printText.match(/LPRDENDZ/g) || []).length, 1);
+    }
+  });
+
+  test(`${engine} prints a long IT request table at both A4 margins with every row whole`, { skip }, (t) => {
+    const dir = scratch(t), docs = path.join(dir, 'docs');
+    fs.mkdirSync(docs);
+    const input = path.join(docs, 'it.md');
+    const requests = Array.from({ length: 46 }, (_, n) => 'ITREQ' + String(n + 1).padStart(3, '0'));
+    const rows = requests.map(id =>
+      `| ${id} | A longer reason wraps so the whole row has to fit on the sheet | Service desk | 2026-12-01 | — | waiting |`);
+    fs.writeFileSync(input, '# IT document: Long tracker\n> v1 · Draft\n\n## Request tracking\n\n' +
+      '| What we need | Why | Who in IT | Asked on | Received on | Status |\n|---|---|---|---|---|---|\n' +
+      rows.join('\n') + '\n');
+    const source = require(path.join(SKILL, 'scripts/doc-page.js')).generate(input);
+    for (const margin of [10, 15]) {
+      const printed = checkPrinted(print(source, margin, engine, dir), source, margin, engine, dir);
+      assert.match(printed, /Page 3 of [3-9]/);
+      assert.deepEqual(printed.match(/ITREQ\d{3}/g), requests);
     }
   });
 }

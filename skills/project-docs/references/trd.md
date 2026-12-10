@@ -15,6 +15,12 @@ Gather first · The questions · TBD: an honest gap · The read-back · The docu
 ## Gather first
 
 - The approved PRD: its "must do" lines tell which parts are needed (no saving means no database).
+- The [IT document](it.md), when applicable: before choosing any technology, record its confirmed
+  answers as limits. Put allowed and refused tools and database types or versions under **Work rules**,
+  server and container limits under **Where it lives**, and the supported browsers and HTTPS rules under
+  **Rules it must follow**. Keep the existing headings. Explain why a refused option is out of scope.
+  If a missing IT answer could change a choice, keep that choice `TBD` and name the answer it needs.
+  The person chooses among the options IT allows.
 - The code, if there is any: `package.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`,
   `*.csproj`, config files, the folders. Write each finding with `(found in code)` and ask the person to
   confirm it; a confirmed finding's reason is that the code already uses it, unless they give a better one.
@@ -34,14 +40,16 @@ Gather first · The questions · TBD: an honest gap · The read-back · The docu
 
 Reuse the start answer before asking any technology question.
 
-- **Client** → this is work for that client. Reuse any work rules already answered and ask about missing
-  ones before any technology question. These rules come first:
+- **Client** → this is work for that client. When starting the TRD, gather the applicable IT answers
+  through the IT document first. Reuse any work rules already answered and ask only about missing ones
+  before any technology question. These rules come first:
   1. Tools or services you **must** use (a company login, a cloud, a language, a database).
   2. Tools or services you **can't** use.
   3. Where it has to run (company servers, a cloud, a country, offline, a kind of computer).
   4. Security rules (approvals, where data may be kept, who may log in).
-- **Personal** → for this path, ask only whether the project must follow workplace rules. If it must,
-  gather any missing rules as above. Otherwise write "None: personal project" under Work rules and go on.
+- **Personal** → ask only whether the project must follow workplace rules, using any IT answers the person
+  already asked you to gather. If there are workplace rules, gather the missing rules as above. Otherwise
+  write "None: personal project" under Work rules and go on.
 
 **Then each part, at most 3 parts a round.** Ask each part as **one** question that already holds the
 options, so the person answers once: "Screen: do you already know what you want? If not, here are 3
@@ -269,8 +277,14 @@ When the person asks for Arabic, write the same document in Arabic with these he
 Names of tools and code stay as they are (Next.js, PostgreSQL).
 
 أعد استخدام إجابة بداية المشروع قبل السؤال عن التقنية. مشروع العميل عملٌ لذلك العميل؛ أعد استخدام قواعد
-عمله المعروفة واسأل عما ينقص منها. في المشروع الشخصي اسأل فقط إن كان عليه الالتزام بقواعد جهة عمل.
+عمله المعروفة واستكمل ما ينقص منها عبر [وثيقة تقنية المعلومات](it.md) قبل بدء TRD. في المشروع الشخصي اسأل
+فقط إن كان عليه الالتزام بقواعد جهة عمل، واستخدم ما سبق أن طلب الشخص جمعه من إجابات تقنية المعلومات.
 إن كانت هناك قواعد فاسأل عمّا ينقص منها؛ وإلا فاكتب «لا شيء: مشروع شخصي» تحت **قواعد العمل**.
+
+قبل اختيار التقنية، سجّل الإجابات المؤكّدة كقيود. ضع الأدوات المسموح بها والمرفوضة وأنواع قواعد البيانات
+وإصداراتها تحت **قواعد العمل**، وقيود الخوادم والحاويات تحت **أين يعمل**، والمتصفحات وقواعد HTTPS
+تحت **القواعد التي يلتزم بها**. وضّح سبب استبعاد كل خيار مرفوض. إذا كان جواب ناقص سيغيّر الاختيار،
+فاكتب «لم يُحسم بعد» واذكر الجواب اللازم. يختار الشخص من الخيارات المسموح بها.
 
 استخدم ما ذكره الشخص أصلًا عن المنصات والأجهزة وقنوات التوزيع وقدرات المشروع ومتطلبات الضمان الصريحة.
 ضع المنصات والتوزيع تحت **أين يعمل** والقيود ذات الصلة تحت **قواعد العمل** أو **القواعد التي يلتزم بها**،

@@ -1,11 +1,11 @@
 # project-docs
 
-![project-docs, from the first meeting to after the handover: a client meeting form on top of seven planning documents (PRD, TRD, Design, Data, Security, Handover, Build plan), each stamped Approved with a date](media/project-docs-hero-v6.jpg)
+![A client meeting form on top of the PRD, TRD, Design, Data, Security, Handover and Build plan, each stamped Approved with a date](media/project-docs-hero-v6.jpg)
 
 **Write your project documents before building and keep a maintenance record after handover.**
 
 An agent skill that asks about your project in small click rounds, reads it back in plain words, and writes
-seven planning documents in order, from the first client meeting to the handover. The AI **never picks the
+up to eight planning documents in order, from the first client meeting to the handover. The AI **never picks the
 technology by itself**: you choose, or it is written down as an honest "TBD". Each planning document is
 approved with a date. The builder starts a step when the documents it needs are Approved, the decisions
 it needs are settled, and the owner says to build. After handover the skill records visit dates, check
@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.23.0** · 651 tests (1 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.24.0** · 671 tests (20 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -29,6 +29,8 @@ In your project:
 |---|---|---|
 | `docs/prd.md` | **PRD**: what it is, why, who it's for, what it must do, what it will NOT do, how we know it worked | always |
 | `docs/prd.html` | **Printable PRD** in English or right-to-left Arabic | after PRD approval |
+| `docs/it.md` | **IT document**: what the developer needs from the client's IT, the rules the project must follow, and which requests are still open | after an approved client PRD and before the TRD |
+| `docs/it.html` | **Printable IT document** in English or right-to-left Arabic | after IT document approval |
 | `docs/trd.md` | **TRD**: what it is built with, what its AI part may decide alone and what a person approves, what it costs to run and who pays, the rules it follows, how the code is written, where the code is kept, and why each choice | always |
 | `DESIGN.md` | **The look**: colors, fonts, shapes, pieces, must-have rules and ready values every AI copies | when it has screens |
 | `docs/data.md` | **Data**: every table and column, with personal 🔒 and secret 🔐 data marked | when it saves anything |
@@ -70,7 +72,7 @@ None lines. These add no planning document or approval stage.
    You can approve the technical documents or the documents for your own project. Each round of changes is a new version.
 5. **Locked choices stay visible.** In the TRD, DESIGN.md, Data and Security, the current choice goes on the
    main line or table row. The old choice goes in a dated `Changed` note below the line or after the whole
-   table. Matching Design ready values change too. PRD and Handover keep the approved line with the note
+   table. Matching Design ready values change too. PRD, IT and Handover keep the approved line with the note
    below it. The Plan follows its own rules.
 6. **The look is picked by eye**: a preview page shows 2 or 3 looks side by side, filled with your project's
    own words. Every look has passed a readability check before you see it.
@@ -79,10 +81,11 @@ None lines. These add no planning document or approval stage.
 
 English by default; **Arabic** turns every document, and the preview, right to left.
 
-After PRD or Handover approval, the skill makes a self-contained HTML page and offers an A4 PDF. The
-client PRD uses a planner layout with a picture of the people and services linked to its requirements,
-when those relationships are recorded. Bold phrases can highlight a success measure. Handover uses
-its maintenance table and final-sheet credit. Both keep the approved document's words and stamp. See [how to make and print it](skills/project-docs/references/doc-page.md).
+After approval of the PRD, IT document or Handover, the skill makes a self-contained HTML page and
+offers an A4 PDF. A PRD uses a planner layout and can show a picture of the people and services linked
+to its requirements. Bold phrases can highlight a success measure. The IT document and Handover
+share a layout and have tables for IT requests and maintenance terms, respectively. Each page keeps
+the approved document's words and stamp. See [how to make and print the pages](skills/project-docs/references/doc-page.md).
 
 Before Plan approval, the skill shows what the builder would still have to guess and where each answer
 or open choice belongs. Open `docs/read.html` to read the developer's documents (TRD, Design, Data, Security) as Drawing Sheets, with diagrams,
@@ -163,9 +166,9 @@ website before we build it."
 ## See an example
 
 [`skills/project-docs/examples/cedar-clinic/`](skills/project-docs/examples/cedar-clinic/) holds a filled
-meeting form, its generated HTML page and all seven documents for a made-up clinic booking website, and
+meeting form, its generated HTML page and all eight planning documents for a made-up clinic booking website, and
 [`cedar-clinic-ar/`](skills/project-docs/examples/cedar-clinic-ar/) the documents in Arabic. Both include
-printable PRD and Handover pages and a fictional maintenance record.
+printable PRD, IT document and Handover pages and a fictional maintenance record.
 [`study-timer/`](skills/project-docs/examples/study-timer/) shows a tiny offline tool: it saves nothing and one
 student builds it for themselves, so it has no data document, no handover and no delivery steps, and its security page is short, with "None" wherever nothing applies.
 [`notes-digest/`](skills/project-docs/examples/notes-digest/) shows a small product that uses an AI model: what the AI

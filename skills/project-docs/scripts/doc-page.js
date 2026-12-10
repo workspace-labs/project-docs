@@ -1,5 +1,5 @@
 'use strict';
-// node doc-page.js docs/prd.md (or docs/handover.md) → standalone HTML.
+// node doc-page.js docs/prd.md (or docs/handover.md or docs/it.md) → standalone HTML.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
@@ -10,6 +10,7 @@ const { labels, renderSections } = require('./doc-page-layout.js');
 const titles = {
   'prd.md': { en: 'PRD', ar: 'متطلبات المنتج (PRD)' },
   'handover.md': { en: 'Handover', ar: 'التسليم وما بعده' },
+  'it.md': { en: labels.en.it.name, ar: labels.ar.it.name },
 };
 const generator = '<meta name="generator" content="project-docs doc-page">';
 const ending = '</body></html>\n';
@@ -27,10 +28,12 @@ function prose(text, lang) {
   return html.replace(/^(<strong>)?([^<]+?):/u, '$1<span class="tbd">$2</span>:');
 }
 
-function stylesheet() {
+function stylesheet(kind) {
   const dir = path.join(__dirname, '../assets/document/fonts');
   const licence = fs.readFileSync(path.join(dir, 'Alexandria-OFL.txt')).toString('base64');
-  const css = ['doc-page.css', 'doc-page-paper.css'].map(file => fs.readFileSync(path.join(__dirname, file), 'utf8')).join('\n');
+  const files = ['doc-page.css', 'doc-page-paper.css'];
+  if (kind === 'it') files.push('doc-page-it.css');
+  const css = files.map(file => fs.readFileSync(path.join(__dirname, file), 'utf8')).join('\n');
   const fonts = { REGULAR: 'Regular', SEMIBOLD: 'SemiBold', BOLD: 'Bold', EXTRABOLD: 'ExtraBold' };
   return '/* Alexandria-OFL.txt (base64): ' + licence + ' */\n' + css.replace(/__ALEXANDRIA_(\w+)__/g,
     (_, weight) => fs.readFileSync(path.join(dir, 'Alexandria-' + fonts[weight] + '.ttf')).toString('base64'));
@@ -56,7 +59,7 @@ function render(source, file) {
     const print = fs.readFileSync(path.join(__dirname, 'prd-planner-print.js'), 'utf8');
     return page(lang, doc.title, css, print, layout(doc, lang, projectName));
   }
-  const css = stylesheet();
+  const css = stylesheet(kind);
   const print = fs.readFileSync(path.join(__dirname, 'doc-page-print.js'), 'utf8');
   const stamp = doc.version ? '<p class="stamp">' + esc(doc.version) + '</p>\n' : '';
   const format = text => prose(text, lang);
@@ -64,8 +67,9 @@ function render(source, file) {
   const blocks = nodes => renderBlocks(nodes, format, change)
     .replace(/<td>([+−-]?\p{Nd}+(?:[.,٫٬]\p{Nd}+)*)<\/td>/gu, '<td class="numeric">$1</td>');
   const sections = renderSections(doc.sections, kind, lang, withoutTbdStyle, format, blocks);
+  const kindAttribute = kind === 'it' ? ' data-document-kind="it"' : '';
   return page(lang, doc.title, css, print,
-    '<main class="project-document document" data-document-name="' + esc(name) + '">\n' +
+    '<main class="project-document document" data-document-name="' + esc(name) + '"' + kindAttribute + '>\n' +
     '<header class="document-heading"><h1 class="document-title">' + esc(name) + '</h1>' +
     '<span class="document-purpose">' + esc(purpose) + '</span></header>\n' +
     direction('<p class="document-project">' + esc(project) + ': <strong>' + withoutTbdStyle(projectName) +
@@ -96,7 +100,7 @@ function generate(input) {
   const file = path.basename(input);
   const folder = path.dirname(path.resolve(input));
   if (!Object.hasOwn(titles, file) || path.basename(folder) !== 'docs') {
-    throw new Error('expected docs/prd.md or docs/handover.md');
+    throw new Error('expected docs/prd.md, docs/handover.md or docs/it.md');
   }
   if (!fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() ||
       !fs.lstatSync(input, { throwIfNoEntry: false })?.isFile()) {
@@ -119,7 +123,7 @@ function generate(input) {
 
 if (require.main === module) {
   try {
-    if (process.argv.length !== 3) throw new Error('usage: node doc-page.js docs/prd.md (or docs/handover.md)');
+    if (process.argv.length !== 3) throw new Error('usage: node doc-page.js docs/prd.md (or docs/handover.md or docs/it.md)');
     console.log('Wrote ' + generate(process.argv[2]));
   } catch (error) {
     console.error('Document page not written: ' + error.message);

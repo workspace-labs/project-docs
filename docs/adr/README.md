@@ -26,6 +26,7 @@ change it: a new record replaces it, and the old one names its successor.
 | [0019](0019-draw-a-developer-map-from-the-project-documents.md) | Draw a developer map from the project's documents | Accepted | 2026-12-01 |
 | [0020](0020-print-prd-and-handover-in-the-approved-look.md) | Print PRD and Handover in the approved project-document look | Superseded in part by 0021 | 2026-12-04 |
 | [0021](0021-client-prd-planner.md) | Give the client PRD its own planner and an optional picture | Proposed | 2026-12-06 |
+| [0022](0022-ask-company-it-before-choosing-technology.md) | Ask company IT before choosing technology | Proposed | 2026-12-10 |
 
 0004–0007 record decisions already in the shipped skill. They were written down and accepted by the owner
 on 2026-11-04.

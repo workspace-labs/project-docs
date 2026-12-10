@@ -1,25 +1,25 @@
 ---
 name: project-docs
-description: "Use when asked for project documents: a PRD (what and why), a TRD (what it is built with), a design brief or DESIGN.md (the look), a data or database map, a security page, a handover plan (who receives, runs and maintains it), or a step-by-step build plan with tests, UAT and handover. Also a blank client meeting form for four stages before building (the goal, today's work, the needs, approve the scope or stop), with as many meetings as needed. After handover, keeps the maintenance record with visit dates, results and client requests. Use to write, update, continue or approve these documents, print an approved PRD or Handover, 'plan this project properly before we build', or answer 'where are we?' on a project with docs/plan.md or docs/maintenance.md. Also to develop, extend or change a project that is already built. It asks first, reads back, and never picks the technology by itself. Not for drawing the screens (frameflow), a process workflow or swimlane (workflow-project), or building the project itself."
+description: "Use when asked for project documents: a PRD (what and why), an IT document (company IT rules and requests), a TRD (what it is built with), a design brief or DESIGN.md (the look), a data map, a security page, a handover plan, or a step-by-step build plan with tests, UAT and handover. Also a client meeting form for four stages before building and a maintenance record with visit dates, results and client requests after handover. Use to write, update, continue or approve these documents, print an approved PRD, IT document or Handover, plan before building, or answer 'where are we?' with docs/plan.md or docs/maintenance.md. Also to develop, extend or change a project that is already built. It asks first, reads back, and never picks the technology. It prepares documents only. For screen storyboards use frameflow. For process workflows use workflow-project."
 ---
 
 # project-docs
 
-Prepare the project documents from the first client meeting through the handover plan. Ask in small rounds,
-read back the answers and record approval. After the project is handed over, keep its maintenance record.
+Ask in small rounds, read back the answers and record approval. After handover, keep the maintenance record.
 
 ## The documents, in this order
 
 | # | Document | File | When | Read first |
 |---|---|---|---|---|
 | 1 | **PRD**: what we build and why | `docs/prd.md` | always | [references/prd.md](references/prd.md), plus [references/develop.md](references/develop.md) for development |
-| 2 | **TRD**: what it is built with | `docs/trd.md` | always, after an approved PRD | [references/trd.md](references/trd.md) |
+| 2 | **IT document**: what IT must supply and which rules apply | `docs/it.md` | after an approved PRD for a client, or on request for a personal project. The owner answers if there is no IT department. | [references/it.md](references/it.md) |
+| 3 | **TRD**: what it is built with | `docs/trd.md` | always, after PRD approval and, when applicable, IT document approval | [references/trd.md](references/trd.md) |
 | – | *Offer the app flow* | *(frameflow)* | when it has screens | see below |
-| 3 | **Design brief**: the look | `DESIGN.md` (project root) | when it has screens | [references/design.md](references/design.md) |
-| 4 | **Data**: what it saves | `docs/data.md` | only if it saves anything | [references/data.md](references/data.md) |
-| 5 | **Security**: one page | `docs/security.md` | always (short when simple) | [references/security.md](references/security.md) |
-| 6 | **Handover**: after it is built | `docs/handover.md` | when handed to someone, or for a solo owner's requested maintenance record | [references/handover.md](references/handover.md) |
-| 7 | **Plan**: small steps, then delivery | `docs/plan.md` | always, last | [references/plan.md](references/plan.md) |
+| 4 | **Design brief**: the look | `DESIGN.md` (project root) | when it has screens | [references/design.md](references/design.md) |
+| 5 | **Data**: what it saves | `docs/data.md` | only if it saves anything | [references/data.md](references/data.md) |
+| 6 | **Security**: one page | `docs/security.md` | always (short when simple) | [references/security.md](references/security.md) |
+| 7 | **Handover**: after it is built | `docs/handover.md` | when handed to someone, or for a solo owner's requested maintenance record | [references/handover.md](references/handover.md) |
+| 8 | **Plan**: small steps, then delivery | `docs/plan.md` | always, last | [references/plan.md](references/plan.md) |
 
 Load **only** the reference file for the document you are writing (its questions and exact headings) and any case reference that applies.
 
@@ -32,9 +32,9 @@ Load **only** the reference file for the document you are writing (its questions
    only "Is it for a client, or for yourself?" (Arabic: «هل المشروع لعميل أم لك شخصيًا؟»). Use any answers already given.
    **For a client:** if the name or idea has yet to be given, ask in one message for the project name and idea. Either can be "not yet".
    Make the form and HTML page with [references/meeting-form.md](references/meeting-form.md). Stage 4 **Stop** ends the work.
-   **For yourself:** go straight to the PRD and ask the person directly.
-   Read each numbered document's **stamp** (see below). Continue from the **first document that is not approved**
-   or the one the person asks for. The meeting form and the maintenance record have no stamp.
+   **For yourself:** go straight to the PRD and ask the person directly. Skip the IT document unless they ask for it.
+   Read each applicable document's **stamp**. Continue from the **first document that is not approved** or the one the person asks for. The meeting form and maintenance record have no stamp.
+   With an older approved TRD, use the IT document when new work needs IT answers or the person asks for it. Existing approvals keep their locks.
 3. A document that exists but has no stamp (the person wrote it before): read it, keep everything in it,
    ask only about what is missing under the fixed headings, then stamp it. An **approved** document that
    lacks headings or fixed lines its reference now has (written by an older version of this skill: a PRD
@@ -70,7 +70,7 @@ Load **only** the reference file for the document you are writing (its questions
 5. **Approval.** The client approver named in **Who decides** approves the PRD and Handover. Follow Stage 4 for a meeting-form PRD,
    including explicit approval of proposed success checks. Otherwise ask the applicable approver "Approved, or changes?" Client facts require the client's answer or stay `TBD`.
    Run the builder check after every client meeting and again before Plan approval for every project (see the meeting and Plan references).
-   - **Approved** → stamp it `Approved` with its date and approver (see the stamp). For the PRD and Handover, follow **Print after approval** in the reference.
+   - **Approved** → stamp it `Approved` with its date and approver (see the stamp). For the PRD, IT document and Handover, follow **Print after approval** in the reference.
    - **Changes** → a clear change: make exactly that, and also the lines that only exist because of the old
      value (a check that quotes the old number), saying so when you show it. A vague change, or one that
      adds something new or clashes with an earlier answer: ask about it first (same loop: questions,
@@ -100,7 +100,7 @@ The line right under each document's title is its stamp, `> v1 · Draft` at firs
 - `v1` is the first version shown. Each round of changes after someone has seen it raises the version.
 - A changed document is a `Draft` again until it is approved again; ordinary Plan execution progress is
   the exception (see its reference).
-- The TRD, Data, the Handover and the Plan build **only** on an approved PRD. If the PRD changes, say which later
+- The IT document, TRD, Data, Handover and Plan build **only** on an approved PRD. If the PRD changes, say which later
   documents it affects and offer to update them.
 
 ## Locks: approved choices never vanish
@@ -113,7 +113,7 @@ the old value in a dated `Changed` line underneath. Keep every earlier `Changed`
 
 After the whole table, leave one blank line and add dated `Changed` notes as top-level list items in date order.
 Never put notes between rows. Name the row in the old value. Update matching Design **Ready values**. Keep
-history outside the code. PRD and Handover keep the approved line with its dated `Changed` line underneath. Plan
+history outside the code. PRD, IT and Handover keep the approved line with its dated `Changed` line underneath. Plan
 and the Data Ready block follow their references. After a change, except for ordinary Plan progress, raise the
 version and return to `Draft` for fresh approval. If a document has **never been approved**, just edit it.
 
@@ -165,9 +165,9 @@ After Plan approval, name step 2. If a skill in the chain is missing, say so and
 
 | File | What it is |
 |---|---|
-| `references/prd.md` … `references/plan.md` · [`references/develop.md`](references/develop.md) | questions and exact headings for each document, plus the guide to developing a built project |
+| `references/prd.md` … `references/plan.md`, including [`references/it.md`](references/it.md) · [`references/develop.md`](references/develop.md) | questions and exact headings for each document, plus the guide to developing a built project |
 | `references/meeting-form.md` | the client meeting form, its four stages and how its answers start the PRD |
 | `assets/preview/` | the Design preview page: shows 2 or 3 looks side by side, checks contrast, fonts inside |
-| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD and Handover (Node.js, no packages) |
+| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD, IT document and Handover (Node.js, no packages) |
 | `scripts/read-page.js` · `scripts/developer-map.js` | make the Drawing Sheets (`docs/read.html`) and the A4 Developer Map (`docs/developer-map.html`), with Draft warnings on the map. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
-| `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, seven documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |
+| `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, eight documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |

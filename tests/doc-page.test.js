@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 
 const skill = path.join(__dirname, '../skills/project-docs');
 const cli = path.join(skill, 'scripts/doc-page.js');
 const { generate } = require(cli);
+const { table } = require(path.join(skill, 'scripts/reader-markdown.js'));
 const examples = [
   ['cedar-clinic', 'prd', 'en'], ['cedar-clinic', 'handover', 'en'],
   ['cedar-clinic-ar', 'prd', 'ar'], ['cedar-clinic-ar', 'handover', 'ar'],
@@ -65,6 +66,112 @@ for (const [example, name, lang] of examples) {
   });
 }
 
+for (const [example, lang, title, badge] of [
+  ['cedar-clinic', 'en', 'IT document', 'TBD'],
+  ['cedar-clinic-ar', 'ar', 'وثيقة تقنية المعلومات', 'لم يُحسم بعد'],
+]) {
+  test(example + ' IT document carries every source line and cell into the Handover print layout', (t) => {
+    const docs = path.join(skill, 'examples', example, 'docs');
+    const source = fs.readFileSync(path.join(docs, 'it.md'), 'utf8');
+    const input = scratch(t, 'it', source);
+    const output = execFileSync(process.execPath, [cli, input], { encoding: 'utf8' });
+    const dest = path.join(path.dirname(input), 'it.html');
+    assert.equal(output.trim(), 'Wrote ' + dest);
+    assert.equal(fs.readFileSync(input, 'utf8'), source);
+    const html = fs.readFileSync(dest, 'utf8');
+    const handover = fs.readFileSync(path.join(docs, 'handover.html'), 'utf8');
+    assert.equal(html, fs.readFileSync(path.join(docs, 'it.html'), 'utf8'));
+    const [, style] = html.match(/<style>([\s\S]+?)<\/style>/);
+    const [, script] = html.match(/<script>([\s\S]+?)<\/script>/);
+    assert.ok(style.startsWith(handover.match(/<style>([\s\S]+?)<\/style>/)[1] + '\n'));
+    assert.equal(script, handover.match(/<script>([\s\S]+?)<\/script>/)[1]);
+    for (const embedded of [style, script]) assert.ok(html.includes("'sha256-" + createHash('sha256').update(embedded).digest('base64') + "'"));
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`));
+    assert.equal(text(html.match(/<title>(.+?)<\/title>/)[1]), source.match(/^# (.+)$/m)[1]);
+    const body = html.split('<body>')[1].split('<script>')[0];
+    assert.ok(body.includes(`<h1 class="document-title">${title}</h1>`));
+    assert.ok(body.includes(`<span class="tbd">${badge}</span>`));
+    assert.equal(text(body.match(/<p class="stamp">(.+?)<\/p>/)[1]), source.match(/^> (.+)$/m)[1]);
+    assert.deepEqual([...body.matchAll(/<h2>(.*?)<\/h2>/g)].map(match => text(match[1])),
+      [...source.matchAll(/^## (.+)$/gm)].map(match => match[1]));
+    const visible = text(body).replace(/\s+/g, ' ');
+    for (const line of source.matchAll(/^\s*- (.+)$/gm)) {
+      const phrase = line[1].replace(/\*\*|`/g, '');
+      assert.ok(visible.includes(phrase), 'a question or answer lost its words: ' + phrase);
+    }
+    const originalTable = table(source.split('\n').filter(line => line.startsWith('|')));
+    const grid = body.match(/<table class="it-tracking">([\s\S]+?)<\/table>/)[1];
+    const cells = (part, tag) => [...part.matchAll(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map(match => text(match[1]));
+    assert.deepEqual(cells(grid, 'th'), originalTable.head);
+    assert.deepEqual([...grid.matchAll(/<tr>((?:<td[\s\S]+?))<\/tr>/g)].map(match => cells(match[1], 'td')), originalTable.rows);
+    for (const status of ['waiting', 'received', 'refused']) {
+      assert.ok(grid.includes('class="tracking-status ' + status + '"'));
+    }
+    assert.equal([...body.matchAll(/WorkSpace Labs/g)].length, 1);
+    assert.match(body, /<footer class="document-credit" dir="ltr">WorkSpace Labs<\/footer>\s*<\/main>/);
+  });
+}
+
+for (const [title, tracking, columns, statuses, noRequests, changedColumn] of [
+  ['IT document', 'Request tracking',
+    ['What we need', 'Why', 'Who in IT', 'Asked on', 'Received on', 'Status'],
+    ['waiting', 'received', 'refused'], 'No requests.', 'Who at IT'],
+  ['وثيقة تقنية المعلومات', 'متابعة الطلبات',
+    ['ما نحتاجه', 'السبب', 'المسؤول في تقنية المعلومات', 'تاريخ الطلب', 'تاريخ الاستلام', 'الحالة'],
+    ['قيد الانتظار', 'تم الاستلام', 'مرفوض'], 'لا توجد طلبات.', 'جهة الاتصال'],
+]) {
+  const prefix = `# ${title}: Cedar\n\n## ${tracking}\n\n`;
+  const header = labels => '| ' + labels.join(' | ') + ' |\n|---|---|---|---|---|---|\n';
+  const row = status => `| A | B | C | 2026-10-09 | — | ${status} |\n`;
+  const valid = prefix + header(columns) + row(statuses[0]);
+
+  test(tracking + ' refuses a changed column and names the header line', (t) => {
+    const renamed = [...columns];
+    renamed[2] = changedColumn;
+    for (const badHeader of [renamed, columns.slice(1)]) {
+      const input = scratch(t, 'it', prefix + header(badHeader));
+      const output = spawnSync(process.execPath, [cli, input], { encoding: 'utf8' });
+      assert.equal(output.status, 1, output.stderr);
+      assert.equal(output.stdout, '');
+      assert.equal(output.stderr.trim(),
+        `Document page not written: line 5: expected the ${tracking} table columns: ${columns.join(' | ')}`);
+      assert.deepEqual(fs.readdirSync(path.dirname(input)), ['it.md']);
+    }
+  });
+
+  test(tracking + ' refuses an unknown status with its row line and allowed words', (t) => {
+    const invalid = valid + row('pending');
+    const input = scratch(t, 'it', invalid);
+    const refuse = () => {
+      const output = spawnSync(process.execPath, [cli, input], { encoding: 'utf8' });
+      assert.equal(output.status, 1, output.stderr);
+      assert.equal(output.stdout, '');
+      assert.equal(output.stderr.trim(),
+        `Document page not written: line 8: expected ${columns[5]} to be one of: ${statuses.join(', ')}`);
+    };
+    refuse();
+    assert.deepEqual(fs.readdirSync(path.dirname(input)), ['it.md']);
+
+    fs.writeFileSync(input, valid);
+    const output = generate(input);
+    const before = fs.readFileSync(output);
+    fs.writeFileSync(input, invalid);
+    refuse();
+    assert.deepEqual(fs.readFileSync(output), before);
+    assert.deepEqual(fs.readdirSync(path.dirname(input)).sort(), ['it.html', 'it.md']);
+  });
+
+  test(tracking + ' accepts a header-only tracking table with its no-requests statement', (t) => {
+    const input = scratch(t, 'it', prefix + header(columns) + '\n' + noRequests + '\n');
+    const output = execFileSync(process.execPath, [cli, input], { encoding: 'utf8' });
+    const dest = path.join(path.dirname(input), 'it.html');
+    assert.equal(output.trim(), 'Wrote ' + dest);
+    const body = fs.readFileSync(dest, 'utf8').split('<body>')[1].split('<script>')[0];
+    assert.ok(body.includes('<table class="it-tracking">'));
+    assert.ok(body.includes('</thead><tbody></tbody></table></div><p>' + noRequests + '</p>'));
+  });
+}
+
 for (const lang of ['en', 'ar']) {
   test(`${lang} fixed PRD requirements and workflow keep their own words and structure`, (t) => {
     const ar = lang === 'ar';
@@ -106,6 +213,20 @@ test('Handover tables use only the named maintenance fields and leave free lists
   assert.equal([...body.matchAll(/<table class="document-fields">/g)].length, 2);
   assert.match(body, /First free entry[\s\S]+field-label">Light visit rhythm:[\s\S]+Every week\.[\s\S]+A new maintainer[\s\S]+field-label">Visit results go to:[\s\S]+The owner[\s\S]+Last free entry/);
   assert.match(body, /<h2>Running it<\/h2>\s*<ul><li><p><strong>Light visit rhythm:<\/strong> A quote outside its section/);
+});
+
+test('IT uses the tracking grid only for the named six-column table and keeps its notes', (t) => {
+  const tableText = '| What we need | Why | Who in IT | Asked on | Received on | Status |\n' +
+    '|---|---|---|---|---|---|\n| **Builder access** | Run `node` & check | IT lead | 2026-12-01 | — | waiting |\n';
+  const input = scratch(t, 'it', '# IT document: Example\n> v2 · Draft\n\n## Tools allowed\n\n' +
+    tableText + '\n## Request tracking\n\n' + tableText +
+    '\n- Changed 2026-12-09: Builder access was requested for the first time.\n');
+  const body = fs.readFileSync(generate(input), 'utf8').split('<body>')[1].split('<script>')[0];
+  assert.equal([...body.matchAll(/<table class="it-tracking">/g)].length, 1);
+  assert.match(body, /<h2>Tools allowed<\/h2>\s*<div class="table-wrap"><table>/);
+  const [, tracking] = body.split('<h2>Request tracking</h2>');
+  assert.ok(tracking.includes('<td><strong>Builder access</strong></td><td>Run <code>node</code> &amp; check</td>'));
+  assert.match(tracking, /<\/table><\/div>\s*<ul><li><p class="change">Changed 2026-12-09: Builder access was requested for the first time\./);
 });
 
 for (const lang of ['en', 'ar']) {
@@ -171,6 +292,6 @@ test('the CLI replaces its own output when the source changes and protects other
 test('the generator refuses another document or a title for the wrong form', (t) => {
   const input = scratch(t, 'prd', '# Handover: Wrong form\n> v1 · Draft\n');
   assert.throws(() => generate(input), /must start with its English or Arabic document title/);
-  assert.throws(() => generate(path.join(path.dirname(input), 'plan.md')), /expected docs\/prd.md or docs\/handover.md/);
+  assert.throws(() => generate(path.join(path.dirname(input), 'plan.md')), /expected docs\/prd\.md, docs\/handover\.md or docs\/it\.md/);
   assert.deepEqual(fs.readdirSync(path.dirname(input)), ['prd.md']);
 });

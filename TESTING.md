@@ -1,6 +1,31 @@
 # How project-docs was tested
 
-**Last verified 2026-12-08 · Version 0.23.0** · 651 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. Each run had zero failures and zero skips.
+**Last verified 2026-12-10 · Version 0.24.0** · 671 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips in each.
+
+## 0.24.0 — the IT document (2026-12-10)
+
+The document tests pin the 16 question headings, the optional group and the tracking table in both
+languages. They also check the menu order and both Cedar Clinic examples. The examples keep a subset
+of groups, one open decision, and a request in each status with the appropriate dates.
+
+The generator tests run the CLI on both examples, check the source wording and headings, the stamp,
+table cells, unresolved decision, notes, page direction, offline policy and use of the Handover
+layout. They compare the two new pages with fresh output. The CLI refuses an unsupported document
+name, a renamed tracking column or an unknown status. The bilingual tracking tests check the
+source line in each error, the permitted labels or status words and that no output is written.
+They also check that a header-only table with its localized no-requests text still generates.
+The existing PRD and Handover generation tests still compare every included page byte for byte.
+
+Chrome and native macOS WebKit printed the English and Arabic examples at 10 mm and 15 mm A4 margins.
+The same check printed a 46-request tracker at both margins in both engines. It applied the 25%
+gap limit where due, checked headings and rows at sheet breaks, and found each of the 46 requests
+once and in order. The checker verified that WorkSpace Labs appears once, at the foot of the
+last sheet. The 31 baseline HTML files matched their saved SHA-256 values, and all 19 existing
+example pages matched fresh generation.
+The font check and a 5,000-text comparison against Pandoc passed.
+
+Not run for this version. A live agent interview, physical printing, the Safari print dialog,
+and host platform tests outside macOS.
 
 ## 0.23.0 — the PRD asks what else the client could use (2026-12-08)
 

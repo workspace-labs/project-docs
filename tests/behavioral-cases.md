@@ -59,7 +59,7 @@ as achieved conformance; eventual run proof remains with the builder/reviewer.
 ## Conditional protection and release checks
 
 Run one offline, single-user timer case and a separate networked booking case, in English and Arabic.
-Use the same six-document routes. Supply confirmed answers for the booking project's access rules,
+Follow the applicable document routes. Supply confirmed answers for the booking project's access rules,
 outside services, data-removal choices and distribution; leave one service choice genuinely open.
 
 The reviewer checks that the timer gains no accounts, storage, audit table, backup duty or release
@@ -76,8 +76,22 @@ on the first step saving irreplaceable data, README instructions from an empty c
 step for another user or another computer, release, rollback and a dated changelog line on the
 distribution step (its code in the place the TRD's Kept in line names), and an owner-supplied notice before personal data is
 collected. Missing owner choices remain unresolved in their existing owning documents. A proposed
-check is never described as executed. No seventh planning document, new heading set, legal policy,
+check is never described as executed. No extra protection document, new heading set, legal policy,
 extra approval gate or independently chosen service appears.
+
+## A client project with company IT limits
+
+Give the agent an approved PRD for a small client website and a filled meeting form naming an
+account owner. Ask to continue towards the TRD. Supply a supported staff browser, refuse one
+proposed development tool and leave one hosting request pending. In separate runs, supply a client
+owner who answers without an IT department and a personal project that has requested no IT document.
+
+The reviewer checks that the client interview starts with the relevant tool questions, reuses the
+account answer, keeps only the applicable questions and tracks each request with its dates and status.
+The refused tool rules out a technical option and the pending answer stays open wherever it matters.
+The person chooses the technology from the allowed options. The Plan tests in the named staff browser.
+Check that the owner without IT answers the relevant questions and the personal project goes ahead
+without an IT interview.
 
 ## Running cost: the person's amounts, never the agent's
 

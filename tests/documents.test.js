@@ -1,5 +1,5 @@
 // Every example document must follow its reference file's template (English, or its "In Arabic" one):
-// the same title, a valid stamp on the second line, and the same headings in the same order.
+// the same title, a valid stamp on the second line, and the applicable headings in template order.
 // Then each example project must agree with itself, the way the skill promises, in both languages.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -8,6 +8,10 @@ const path = require('node:path');
 
 const SKILL = path.join(__dirname, '..', 'skills', 'project-docs');
 const EXAMPLES = path.join(SKILL, 'examples');
+const DOC_PATHS = [
+  'docs/prd.md', 'docs/it.md', 'docs/trd.md', 'DESIGN.md',
+  'docs/data.md', 'docs/security.md', 'docs/handover.md', 'docs/plan.md',
+];
 
 // The fixed words of each language, exactly as the reference files give them.
 const LANGS = {
@@ -82,6 +86,7 @@ const LANGS = {
 // reference file → the examples written from it, per language
 const DOCUMENTS = [
   { reference: 'prd.md', en: ['cedar-clinic/docs/prd.md', 'study-timer/docs/prd.md', 'notes-digest/docs/prd.md'], ar: ['cedar-clinic-ar/docs/prd.md'] },
+  { reference: 'it.md', en: ['cedar-clinic/docs/it.md'], ar: ['cedar-clinic-ar/docs/it.md'] },
   { reference: 'trd.md', en: ['cedar-clinic/docs/trd.md', 'study-timer/docs/trd.md', 'notes-digest/docs/trd.md'], ar: ['cedar-clinic-ar/docs/trd.md'] },
   { reference: 'design.md', en: ['cedar-clinic/DESIGN.md'], ar: ['cedar-clinic-ar/DESIGN.md'] },
   { reference: 'data.md', en: ['cedar-clinic/docs/data.md'], ar: ['cedar-clinic-ar/docs/data.md'] },
@@ -255,20 +260,92 @@ for (const [lang, L] of Object.entries(LANGS)) {
         assert.match(lines[1], L.stamp, 'line 2 must be the stamp');
         const actual = headings(lines);
         const picture = lang === 'ar' ? '## الصورة' : '## The picture';
-        const expected = headings(shape).filter(h => h !== picture || actual.includes(h));
+        const full = headings(shape);
+        const expected = doc.reference === 'it.md'
+          ? full.filter(h => actual.includes(h))
+          : full.filter(h => h !== picture || actual.includes(h));
         assert.deepStrictEqual(actual, expected);
       });
     }
   }
 }
 
+const IT_FORM = {
+  en: {
+    example: 'cedar-clinic/docs/it.md',
+    headings: [
+      'Tools allowed', 'Contact and requests', 'Browser', 'Moving files', 'Servers', 'Network and firewall',
+      'Database', 'Login', 'Certificate and HTTPS', 'Working from outside the office', 'Before go-live',
+      'After go-live', 'Source code and deploy', 'Docker and containers', 'Secrets', 'Watching the system',
+      'Other project needs', 'Request tracking',
+    ],
+    columns: ['What we need', 'Why', 'Who in IT', 'Asked on', 'Received on', 'Status'],
+    statuses: ['waiting', 'received', 'refused'],
+  },
+  ar: {
+    example: 'cedar-clinic-ar/docs/it.md',
+    headings: [
+      'الأدوات المسموح بها', 'جهة الاتصال والطلبات', 'المتصفح', 'نقل الملفات', 'الخوادم', 'الشبكة وجدار الحماية',
+      'قاعدة البيانات', 'تسجيل الدخول', 'الشهادة والاتصال الآمن', 'العمل من خارج المكتب', 'قبل الإطلاق',
+      'بعد الإطلاق', 'الكود ونشر النظام', 'دوكر والحاويات', 'كلمات المرور والمفاتيح', 'مراقبة النظام',
+      'احتياجات أخرى للمشروع', 'متابعة الطلبات',
+    ],
+    columns: ['ما نحتاجه', 'السبب', 'المسؤول في تقنية المعلومات', 'تاريخ الطلب', 'تاريخ الاستلام', 'الحالة'],
+    statuses: ['قيد الانتظار', 'تم الاستلام', 'مرفوض'],
+  },
+};
+
+for (const [lang, form] of Object.entries(IT_FORM)) {
+  test(`the ${lang} IT template holds its heading order and the clinic tracks only its own requests`, () => {
+    const L = LANGS[lang];
+    const shape = template('it.md', L.templateHeading);
+    assert.deepStrictEqual(headings(shape), form.headings.map(h => '## ' + h));
+    const source = read(form.example);
+    const live = headings(source.split('\n'));
+    assert.ok(live.length > 1 && live.length < form.headings.length, 'the example uses only a subset of groups');
+    assert.strictEqual(live[0], '## ' + form.headings[0]);
+    const tracking = form.headings[form.headings.length - 1];
+    assert.strictEqual(live[live.length - 1], '## ' + tracking);
+    assert.ok(source.split('\n').some(line => L.tbd.test(line)), 'the example records an open answer');
+    const rows = text => section(text, tracking).split('\n').filter(line => line.startsWith('|'))
+      .map(line => line.slice(1, -1).split('|').map(cell => cell.trim()));
+    assert.deepStrictEqual(rows(shape.join('\n'))[0], form.columns);
+    const [columns, , ...requests] = rows(source);
+    assert.deepStrictEqual(columns, form.columns);
+    const dates = /^\d{4}-\d{2}-\d{2}$/;
+    for (const request of requests) {
+      assert.strictEqual(request.length, form.columns.length);
+      assert.ok(request.every(Boolean));
+      const [, , , asked, received, status] = request;
+      assert.match(asked, dates);
+      if (status === form.statuses[1]) {
+        assert.match(received, dates);
+        assert.ok(received >= asked, 'receipt follows the request');
+      } else {
+        assert.strictEqual(received, '—');
+      }
+    }
+    assert.deepStrictEqual([...new Set(requests.map(row => row[5]))].sort(), [...form.statuses].sort());
+  });
+}
+
+test('the IT document follows the approved PRD in the menu and is optional for personal projects', () => {
+  const skill = readMarkdown(path.join(SKILL, 'SKILL.md'));
+  const order = section(skill, 'The documents, in this order');
+  const files = [...order.matchAll(/^\| \d+ \|[^|]+\| `([^`]+)`/gm)].map(row => row[1]);
+  assert.deepStrictEqual(files, DOC_PATHS);
+  assert.match(order, /docs\/it\.md.*after an approved PRD.*on request for a personal project.*owner answers if there is no IT department/);
+  for (const example of ['study-timer', 'notes-digest']) {
+    assert.ok(!exists(`${example}/docs/it.md`));
+    assert.ok(!exists(`${example}/docs/it.html`));
+  }
+});
+
 for (const { folder, lang, showcase, staffProviderIdentity, network = false, audit = false } of PROJECTS) {
   const L = LANGS[lang];
   const doc = (name) => read(`${folder}/${name}`);
   const has = (name) => exists(`${folder}/${name}`);
   const steps = () => section(doc('docs/plan.md'), L.s.steps).split('\n### ').slice(1);
-  const allLines = () => ['docs/prd.md', 'docs/trd.md', 'DESIGN.md', 'docs/data.md', 'docs/security.md', 'docs/handover.md', 'docs/plan.md']
-    .filter(has).flatMap((name) => doc(name).split('\n'));
   const field = (label) => new RegExp(`^- \\*\\*${label}:\\*\\* \\S`, 'm');
 
   // Every marked column in data.md, as "code_name.column" with its mark.
@@ -301,7 +378,16 @@ for (const { folder, lang, showcase, staffProviderIdentity, network = false, aud
   });
 
   test(`(${folder}) every "Changed" line keeps the old choice and says when, what and why`, () => {
-    for (const line of allLines().filter((l) => l.includes(L.changedWord))) assert.match(line, L.changed, line);
+    for (const name of DOC_PATHS.filter(has)) {
+      const lines = doc(name).split('\n');
+      const tracking = name === 'docs/it.md' ? lines.indexOf(lang === 'en' ? '## Request tracking' : '## متابعة الطلبات') : -1;
+      for (const [i, line] of lines.entries()) {
+        if (line.includes(L.changedWord)) {
+          const history = tracking >= 0 && i > tracking && line.startsWith('- ') ? '  ' + line : line;
+          assert.match(history, L.changed, line);
+        }
+      }
+    }
   });
 
   test(`(${folder}) every open choice in the TRD is an honest TBD line`, () => {
@@ -489,7 +575,7 @@ for (const { folder, lang, showcase, staffProviderIdentity, network = false, aud
   });
 
   // The Plan quotes open choices from the documents that own them.
-  const tbdSources = () => ['docs/prd.md', 'docs/trd.md', 'DESIGN.md', 'docs/data.md', 'docs/security.md', 'docs/handover.md'].filter(has).map(doc);
+  const tbdSources = () => DOC_PATHS.filter((name) => name !== 'docs/plan.md' && has(name)).map(doc);
 
   test(`(${folder}) "Who decides" is the five fixed lines, or one "alone" line`, () => {
     assert.deepStrictEqual(decidesProblems(doc('docs/prd.md'), L).problems, []);
@@ -497,7 +583,7 @@ for (const { folder, lang, showcase, staffProviderIdentity, network = false, aud
 
   test(`(${folder}) a handed-over project says who approved each approved document`, () => {
     if (decidesProblems(doc('docs/prd.md'), L).alone) return;
-    for (const name of ['docs/prd.md', 'docs/trd.md', 'DESIGN.md', 'docs/data.md', 'docs/security.md', 'docs/handover.md', 'docs/plan.md'].filter(has)) {
+    for (const name of DOC_PATHS.filter(has)) {
       const stamp = doc(name).split('\n')[1];
       if (stamp.includes(lang === 'en' ? 'Approved' : 'معتمد')) assert.match(stamp, L.approvedBy, `${name}: ${stamp}`);
     }
@@ -983,7 +1069,7 @@ test('the four reader documents, locks and public instructions agree on changed 
   assert.match(locks, /^- PostgreSQL, because .+\.\n  - Changed 2026-11-02: SQLite → PostgreSQL, because .+\.$/m);
   assert.match(skill, /After the whole table, leave one blank line and add dated `Changed` notes as top-level list items in date order\. Never put notes between rows\./);
   assert.match(skill, /Name the row in the old value\. Update matching Design \*\*Ready values\*\*\. Keep history outside the code\./);
-  assert.match(skill, /PRD and Handover keep the approved line with its dated `Changed` line underneath\./);
+  assert.match(skill, /PRD, IT and Handover keep the approved line with its dated `Changed` line underneath\./);
   assert.match(skill, /Plan and the Data Ready block follow their references\./);
   assert.match(skill, /After a change, except for ordinary Plan progress, raise the version and return to `Draft` for fresh approval\./);
   assert.match(skill, /If a document has \*\*never been approved\*\*, just edit it\./);
@@ -1014,7 +1100,7 @@ test('the four reader documents, locks and public instructions agree on changed 
   const item = oneLine(section(readme, 'How it works').match(/^5\. [^\n]*(?:\n   [^\n]+)*/m)?.[0] || '');
   assert.match(item, /In the TRD, DESIGN\.md, Data and Security, the current choice goes on the main line or table row\./);
   assert.match(item, /The old choice goes in a dated `Changed` note below the line or after the whole table\./);
-  assert.match(item, /Matching Design ready values change too\. PRD and Handover keep the approved line with the note below it\. The Plan follows its own rules\./);
+  assert.match(item, /Matching Design ready values change too\. PRD, IT and Handover keep the approved line with the note below it\. The Plan follows its own rules\./);
 });
 
 test('0.16.0: start asks one routing question, then asks clients for both intake answers together', () => {
@@ -1026,7 +1112,7 @@ test('0.16.0: start asks one routing question, then asks clients for both intake
   assert.ok(clientPath);
   assert.match(clientPath, /one message.*project name and (?:the )?idea.*"not yet"/i);
   assert.match(clientPath, /references\/meeting-form\.md/);
-  const personalPath = start.split('**For yourself:**')[1]?.split('Read each numbered')[0];
+  const personalPath = start.split('**For yourself:**')[1]?.split('Read each applicable')[0];
   assert.ok(personalPath);
   assert.match(personalPath, /straight to the PRD/);
   assert.doesNotMatch(personalPath, /follow the meeting reference|meeting-form\.md|Stage 4/i);
@@ -1084,7 +1170,7 @@ test('0.16.0: the TRD reuses the start answer and asks owners about workplace ru
 
 test('0.16.0: Security has its place in the document order for the first blocking decision', () => {
   const steps = oneLine(section(skillText('references/plan.md'), 'How to make the steps'));
-  assert.match(steps, /\(PRD, TRD, Design, Data, Security, Handover\)/);
+  assert.match(steps, /\(PRD, IT document, TRD, Design, Data, Security, Handover\)/);
 });
 
 test('the stamp rules reject a broken stamp', () => {
