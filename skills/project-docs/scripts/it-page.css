@@ -213,7 +213,7 @@ body {
   text-transform: uppercase;
   padding: 1.9mm 3mm;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .it-document td, .it-sheet td {
   vertical-align: top;
@@ -222,18 +222,21 @@ body {
   border-inline-start: .35mm solid var(--it-grid);
   font-size: 9.8pt;
   line-height: 1.42;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
+/* A host or code name stays intact when it fits on its own line. The
+   discretionary breaks inside it take effect only when it is wider. */
+.it-token { display: inline-block; max-inline-size: 100%; vertical-align: top; }
 .it-document td:first-child, .it-sheet td:first-child { border-inline-start: 0; }
 .it-document tbody tr:nth-child(even), .it-sheet tbody tr:nth-child(even) { background: var(--it-stripe); }
 .it-document tr, .it-sheet tr { break-inside: avoid; }
 .it-questions col:first-child, .it-questions .it-question { width: 42%; }
 .it-question { color: var(--it-dark); font-weight: 700; }
 .it-tracking tr > :nth-child(1) { width: 22%; }
-.it-tracking tr > :nth-child(2) { width: 21%; }
-.it-tracking tr > :nth-child(3) { width: 13%; }
+.it-tracking tr > :nth-child(2) { width: 18%; }
+.it-tracking tr > :nth-child(3) { width: 19%; }
 .it-tracking tr > :nth-child(4), .it-tracking tr > :nth-child(5) { width: 14.5%; }
-.it-tracking tr > :nth-child(6) { width: 15%; }
+.it-tracking tr > :nth-child(6) { width: 12%; }
 .it-tracking .tracking-date { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tracking-status, .it-badge {
   display: inline-block;
@@ -309,11 +312,11 @@ body {
 [lang="ar"] .it-facts b { font-size: 11pt; }
 [lang="ar"] .it-open { padding-block: 2.6mm; }
 [lang="ar"] .it-glance li > span { font-size: 9.6pt; margin-block-start: .2mm; }
-[lang="ar"] .it-tracking tr > :nth-child(1), [lang="ar"] .it-tracking tr > :nth-child(2) { width: 20%; }
-[lang="ar"] .it-tracking tr > :nth-child(3) { width: 16%; }
+[lang="ar"] .it-tracking tr > :nth-child(1) { width: 20%; }
+[lang="ar"] .it-tracking tr > :nth-child(3) { width: 20%; }
 [lang="ar"] .it-tracking :is(th, td) { padding-inline: 2.4mm; }
 [lang="ar"] .it-tracking tr > :nth-child(4), [lang="ar"] .it-tracking tr > :nth-child(5) { width: 14%; }
-[lang="ar"] .it-tracking tr > :nth-child(6) { width: 16%; }
+[lang="ar"] .it-tracking tr > :nth-child(6) { width: 14%; }
 [lang="ar"] :is(.tracking-status, .it-badge) { font-size: 7.8pt; }
 
 .it-paper { display: none; }

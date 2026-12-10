@@ -1,6 +1,29 @@
 # How project-docs was tested
 
-**Last verified 2026-12-11 · Version 0.25.0** · 690 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips in each.
+**Last verified 2026-12-11 · Version 0.25.1** · 702 tests passed on each of Node.js 18.20.8,
+20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips.
+
+## 0.25.1 — IT titles, final sheet and table wrapping (2026-12-11)
+
+The Cedar regeneration tests pin the four approved titles. The 101-question forms also
+check the two printed title lines in both languages. The 46-request print test checks that
+the final row appears before Approval on the same sheet, and the new bilingual tracking tests
+check whole words and a long hostname's wrap at a dot in Chrome and native macOS WebKit.
+All 16 focused checks failed as expected when run against the 0.25.0 generator and examples.
+
+The separate print matrix covered 30 PDFs and 228 portrait A4 sheets from filled documents
+and full forms at their built-in margins and at 10 mm and 15 mm in both engines. On all
+18 filled prints, the last sheet had real content above Approval. The largest nonfinal
+filled-page gap was 19.13%. The full forms kept all 101 questions. The checks covered
+whole rows, localized folios, body clearance above the folio and the teal wash at the paper
+edge. All eight built-in-margin Cedar prints had two pages and passed their folio and page-fill
+checks. The 300 dpi raster begins with tint in Chrome and with the existing one-point edge clip
+in native WebKit. The oversized-answer fallback retained all 99 markers in both engines.
+The screen check sampled the grey surround on all four Cedar pages at 390 and 1400 px in Chrome.
+SHA-256 comparisons showed that the other 31 tracked HTML files are byte-identical. The bundled
+font range check passed.
+
+Physical printing, the Safari print dialog and platforms outside macOS were not run.
 
 ## 0.25.0 — the teal IT document and form (2026-12-11)
 

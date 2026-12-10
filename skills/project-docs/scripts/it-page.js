@@ -7,8 +7,8 @@ const { esc, inline, inlineText, table, renderBlocks } = require('./reader-markd
 const itLabels = {
   en: {
     name: 'IT document', formName: 'Questions for IT',
-    title: ['What the build needs', "from the company's IT."],
-    formTitle: ['Questions', "for the company's IT."],
+    title: ['What the build needs', 'from IT.'],
+    formTitle: ['Questions', 'for IT.'],
     project: 'Project', company: 'Company', version: 'Version',
     approved: 'Approved by', answered: 'Answered by', date: 'Date',
     glance: 'At a glance', answers: 'What IT told us', questions: 'The questions',
@@ -21,8 +21,8 @@ const itLabels = {
   },
   ar: {
     name: 'وثيقة تقنية المعلومات', formName: 'أسئلة لتقنية المعلومات',
-    title: ['ما يحتاجه المشروع', 'من تقنية المعلومات في الشركة.'],
-    formTitle: ['أسئلة', 'لتقنية المعلومات في الشركة.'],
+    title: ['ما يحتاجه المشروع', 'من تقنية المعلومات.'],
+    formTitle: ['أسئلة', 'لتقنية المعلومات.'],
     project: 'المشروع', company: 'الشركة', version: 'الإصدار',
     approved: 'اعتمده', answered: 'أجاب عنه', date: 'التاريخ',
     glance: 'نظرة سريعة', answers: 'ما أخبرتنا به تقنية المعلومات', questions: 'الأسئلة',
@@ -173,6 +173,22 @@ function openBoxes(doc, L) {
   return kicker(L.open) + boxes.join('\n');
 }
 
+function wrapTableTokens(content) {
+  // The renderer has already escaped the source. Visit only text within table
+  // cells, including inline code and cells of tables nested in answers.
+  let cells = 0;
+  return content.replace(/<[^>]+>|[^<]+/gu, part => {
+    if (part.startsWith('<')) {
+      if (/^<t[dh][\s>]/u.test(part)) cells++;
+      if (/^<\/t[dh]>/u.test(part)) cells--;
+      return part;
+    }
+    if (!cells) return part;
+    return part.replace(/[\p{L}\p{N}-]+(?:[._][\p{L}\p{N}-]+)+/gu, token =>
+      '<span class="it-token">' + token.replace(/[._]/gu, '$&<wbr>') + '</span>');
+  });
+}
+
 function itLayout(doc, lang, project, form) {
   const L = itLabels[lang];
   const name = form ? L.formName : L.name;
@@ -203,7 +219,7 @@ function itLayout(doc, lang, project, form) {
       glance + (questions ? kicker(L.answers) + questions : '') + tracking + openBoxes(doc, L) +
       kicker(L.approval) + fields('it-sign', [L.approved, L.answered, L.date], [approver, answeredBy, date]);
   }
-  const content = mast + heading + body + end;
+  const content = mast + heading + wrapTableTokens(body) + end;
   // Wrap dates in text nodes only. The project's name can itself contain a date.
   const bidi = lang === 'ar' ? content.replace(/>[^<]+(?=<)/g,
     fragment => fragment.replace(/\b\d{4}-\d{2}-\d{2}\b/g, '<bdi dir="ltr">$&</bdi>')) : content;

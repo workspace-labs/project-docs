@@ -132,7 +132,7 @@ for (const [engine, skip] of printers) {
     }
   });
 
-  test(`${engine} prints a long IT request table at both A4 margins with every row whole`, { skip }, (t) => {
+  test(`${engine} prints a long IT request table with whole rows and its final row with Approval`, { skip }, (t) => {
     const dir = scratch(t), docs = path.join(dir, 'docs');
     fs.mkdirSync(docs);
     const input = path.join(docs, 'it.md');
@@ -148,6 +148,8 @@ for (const [engine, skip] of printers) {
       const printed = checkPrinted(pdf, source, margin, engine, dir);
       assert.ok(Number(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m)[1]) > 1);
       assert.deepEqual(printed.match(/ITREQ\d{3}/g), requests);
+      const lastSheet = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).trimEnd().split('\f').at(-1);
+      assert.match(lastSheet, /ITREQ046[\s\S]*?APPROVAL/i, `${margin} mm: Approval follows the final row on the same page`);
     }
   });
   for (const [lang, title, stamp, group, question, answer] of [
@@ -178,6 +180,35 @@ for (const [engine, skip] of printers) {
           assert.deepEqual(answerPages, index % 2 ? questionPages : questionPages.map(() => 0));
         }
       }
+    });
+  }
+}
+
+for (const [engine, skip] of printers) {
+  for (const [language, header, status, roles, wholeWords] of [
+    ['en', '# IT document: Tracker\n> v1 · Draft\n\n## Request tracking\n\n' +
+      '| What we need | Why | Who in IT | Asked on | Received on | Status |', 'waiting',
+    ['IT infrastructure lead', 'Database administrator'], ['infrastructure', 'administrator']],
+    ['ar', '# وثيقة تقنية المعلومات: متابعة\n> الإصدار 1 · مسودة\n\n## متابعة الطلبات\n\n' +
+      '| ما نحتاجه | السبب | المسؤول في تقنية المعلومات | تاريخ الطلب | تاريخ الاستلام | الحالة |', 'قيد الانتظار',
+    ['مسؤول تقنية المعلومات', 'مدير البنية التحتية والمعلومات'], ['مسؤول', 'التحتية', 'والمعلومات']],
+  ]) {
+    test(`${engine} keeps ${language} IT roles whole and breaks a long hostname after a dot`, { skip }, (t) => {
+      const dir = scratch(t), docs = path.join(dir, 'docs');
+      fs.mkdirSync(docs);
+      const input = path.join(docs, 'it.md');
+      const hostname = 'internal-tracker.example.test';
+      const rows = roles.map((role, i) => `| ${i ? 'QA' : hostname} | — | ${role} | — | — | ${status} |`);
+      fs.writeFileSync(input, header + '\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
+      const source = require(path.join(SKILL, 'scripts/doc-page.js')).generate(input);
+      const pdf = print(source, 15, engine, dir);
+      const xml = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
+      const words = [...xml.matchAll(/<word [^>]+>(.*?)<\/word>/g)].map(([, word]) => word.normalize('NFKC').replace(/\p{Cf}/gu, ''));
+      for (const word of wholeWords) {
+        assert.ok(words.includes(word) || words.includes([...word].reverse().join('')), `prints ${word} as one word`);
+      }
+      const first = words.find(word => word.startsWith('internal-tracker.'));
+      assert.ok(first?.endsWith('.') && words.includes(hostname.slice(first.length)), 'the two hostname pieces meet at a dot');
     });
   }
 }
@@ -232,6 +263,11 @@ function fullDraftPrintProblems(pdf, language, margin, questionMarks) {
   const pages = printed.split('\f');
   if (pages.at(-1) === '') pages.pop(); // The last form feed terminates the final real page.
   assert.equal(pages.length, count, `${label}: extract each of the ${count} physical PDF pages`);
+  // Poppler may reorder the RTL full stop or insert direction marks.
+  const lines = pages[0].normalize('NFKC').replace(/[\p{Cf}.]/gu, '').split('\n').map(line => line.trim()).filter(Boolean);
+  const formTitle = language === 'ar' ? ['أسئلة', 'لتقنية المعلومات'] : ['Questions', 'for IT'];
+  assert.ok(lines.some((line, index) => line === formTitle[0] && lines[index + 1] === formTitle[1]),
+    `${label}: the approved two-line form title prints`);
 
   const folio = language === 'ar' ? /صفحة(\d+)من(\d+)/g : /page(\d+)of(\d+)/g;
   return pages.flatMap((page, index) => {

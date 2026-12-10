@@ -112,6 +112,8 @@ for (const [example, lang, title, glance, answeredLabel, answeredBy] of itExampl
     assert.equal(text(html.match(/<title>(.+?)<\/title>/)[1]), source.match(/^# (.+)$/m)[1]);
     const body = bodyOf(html);
     assert.ok(body.includes(`data-document-name="${title}"`));
+    const heading = lang === 'en' ? 'What the build needs<em>from IT.</em>' : 'ما يحتاجه المشروع<em>من تقنية المعلومات.</em>';
+    assert.ok(body.includes(`<h1 class="it-title">${heading}</h1>`));
     for (const element of ['it-mast', 'it-title', 'it-facts', 'it-glance', 'it-open', 'it-sign', 'it-credit']) {
       assert.match(body, new RegExp('class="[^"]*' + element));
     }
@@ -147,6 +149,8 @@ for (const [example, lang, title, glance, answeredLabel, answeredBy] of itExampl
     assert.equal(checksum(html), checksum(fs.readFileSync(path.join(docs, 'it-form.html'))));
     const body = bodyOf(html);
     assert.match(body, /data-it-form="true"/);
+    const heading = lang === 'en' ? 'Questions<em>for IT.</em>' : 'أسئلة<em>لتقنية المعلومات.</em>';
+    assert.ok(body.includes(`<h1 class="it-title">${heading}</h1>`));
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`));
     for (const element of ['it-mast', 'it-title', 'it-instructions', 'it-facts', 'it-tracking', 'it-blank-row', 'it-notes', 'it-sign', 'it-credit']) {
       assert.match(body, new RegExp('class="[^"]*' + element));

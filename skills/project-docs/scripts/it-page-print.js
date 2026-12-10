@@ -5,6 +5,7 @@
   const isForm = source.dataset.itForm === 'true';
   const arabic = document.documentElement.lang === 'ar';
   const sides = ['top', 'right', 'bottom', 'left'];
+  const headingSelector = 'h1, h2, h3, h4, h5, h6';
   const stylesheet = document.querySelector('style').sheet;
   let fontsSettled = false;
   let fullBleedRule;
@@ -38,13 +39,14 @@
   }
 
   function filledEnding(nodes) {
-    if (isForm) return;
+    if (isForm) return null;
     const signature = nodes.findIndex(node => node.matches('.it-sign'));
-    if (signature < 0) return;
-    const start = signature - Number(nodes[signature - 1]?.matches('h2') ?? false);
+    if (signature < 0) return null;
+    let start = signature;
+    while (nodes[start - 1]?.matches(headingSelector)) start--;
     const ending = element('div', 'it-filled-ending');
     ending.append(...nodes.splice(start).map(node => node.cloneNode(true)));
-    nodes.push(ending);
+    return ending;
   }
 
   function formEnding(nodes) {
@@ -128,7 +130,7 @@
     // Measure natural layout, including the last table's trailing margin.
     const bodyHeight = body.getBoundingClientRect().height;
     const fits = () => body.getBoundingClientRect().height <= bodyHeight;
-    function tryPlace(node, table = null) {
+    function tryPlace(node, table = null, closing = null) {
       const prefix = headings.map(heading => heading.cloneNode(true));
       const startsTable = table && (table !== activeTable || prefix.length);
       const copy = startsTable ? tableStart(table) : table ? activeCopy : null;
@@ -136,7 +138,9 @@
       body.append(...prefix);
       if (startsTable) body.append(copy);
       target.append(node);
+      if (closing) body.append(closing);
       if (!fits()) {
+        closing?.remove();
         node.remove();
         if (startsTable) copy.remove();
         for (const heading of prefix) heading.remove();
@@ -148,23 +152,29 @@
       return true;
     }
 
-    function place(node, table = null) {
-      if (tryPlace(node, table)) return true;
+    function place(node, table = null, closing = null) {
+      if (tryPlace(node, table, closing)) return true;
       if (!body.children.length) return false;
       startSheet();
-      return tryPlace(node, table);
+      return tryPlace(node, table, closing);
     }
 
     const queue = [...source.children];
-    filledEnding(queue);
+    const filled = filledEnding(queue);
     const ending = formEnding(queue);
+    const lastContent = filled ? queue.at(-1) : null;
     for (const original of queue) {
-      if (original.matches('h1, h2, h3, h4, h5, h6')) {
+      if (original.matches(headingSelector)) {
         headings.push(original);
         continue;
       }
+      // Fit the closing block with the final content. When it is a table, only
+      // its final row needs to carry the block onto a continuation sheet.
+      const closing = original === lastContent ? filled : null;
       const rows = original.matches('table') ? [...original.tBodies[0]?.rows ?? []] : [];
-      const placed = rows.length ? rows.every(row => place(row.cloneNode(true), original)) : place(original.cloneNode(true));
+      const placed = rows.length
+        ? rows.every((row, index) => place(row.cloneNode(true), original, index === rows.length - 1 ? closing : null))
+        : place(original.cloneNode(true), null, closing);
       if (!placed) {
         // A single item taller than an entire sheet needs native print flow
         // to keep its content available without clipping.

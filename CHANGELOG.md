@@ -2,6 +2,13 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.25.1] - 2026-12-11
+
+**Fixed.** The filled IT document and questions form use the shorter approved titles in English
+and Arabic. On the filled document, Approval and the closing credit travel with the preceding
+content when they need a new sheet. The request tracker gives IT roles more width. Table text
+wraps at word boundaries, and long hostnames can wrap after a dot.
+
 ## [0.25.0] - 2026-12-11
 
 **Changed.** The IT document now prints in the teal WorkSpace Labs layout, replacing its Handover
