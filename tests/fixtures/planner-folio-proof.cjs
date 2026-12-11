@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 // Arabic Playpen includes glyphs with no one-to-one Unicode mapping in Quartz PDFs.
 // Read the actual ink against an independent, numbered font specimen from the same
 // print engine. The specimen knows the expected words and does not run the paginator.
-module.exports = function checkFolios({pdf, html, count, margin, margins, engine, dir, print, assert}) {
+module.exports = async function checkFolios({pdf, html, count, margin, margins, engine, dir, print, assert}) {
   const style = html.match(/<style>([\s\S]+?)<\/style>/)[1];
   const probe = path.join(dir, 'folio-specimen.html');
   const pages = Array.from({length: count}, (_, i) =>
@@ -15,7 +15,7 @@ module.exports = function checkFolios({pdf, html, count, margin, margins, engine
   fs.writeFileSync(probe,'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>' + style +
     '\n.document-paper{--w:'+ (210 - margins.l - margins.r) +'mm;--h:'+ (296 - margins.t - margins.b) +'mm;display:block}</style><body>' +
     '<div class="document-paper">' + pages.join('') + '</div></body></html>');
-  const specimen = print(probe,margin,engine,dir);
+  const specimen = await print(probe,margin,engine,dir);
   function band(file, page, side) {
     // Read the text band below the rule, one half at a time. Browser PDF boxes
     // can round a fraction of a point. Use finer sampling at the asymmetric

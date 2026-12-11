@@ -41,17 +41,20 @@ Every change after 0.1.0 is a release (see `AGENTS.md`).
 
    ```bash
    rm -f dist/project-docs.zip && mkdir -p dist
-   (cd skills && zip -r -X ../dist/project-docs.zip project-docs -x '*.DS_Store')
+   (cd skills && zip -r -X ../dist/project-docs.zip project-docs -x '*.DS_Store' '*/.page-fill-*')
    ```
 
    Windows PowerShell:
 
    ```powershell
+   if (Get-ChildItem -LiteralPath '.\skills\project-docs' -Recurse -Force -Filter '.page-fill-*') {
+       throw 'The skill folder contains a temporary page-fill copy.'
+   }
    New-Item -ItemType Directory -Path '.\dist' -Force | Out-Null
    Compress-Archive -LiteralPath '.\skills\project-docs' -DestinationPath '.\dist\project-docs.zip' -Force
    ```
 
-   The zip has one `project-docs/` root, and no tests, PDFs or `.DS_Store` files. Record its file count
+   The zip has one `project-docs/` root, and no tests, PDFs, `.DS_Store` files or `.page-fill-*` copies. Record its file count
    in `TESTING.md` (75 at 0.2.2). `dist/` is never committed.
 
 7. **Commit and push only on the owner's word.** No path from the owner's computer goes into anything

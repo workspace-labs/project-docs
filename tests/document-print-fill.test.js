@@ -4,12 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const { promisify } = require('node:util');
 const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
-const { measurePdf, failures, tools, a4Copy, printWebKit, ownMargins } = require('../tools/page-fill.js');
+const { measurePdf, failures, tools, a4Copy, removeCopy, printWebKit, ownMargins } = require('../tools/page-fill.js');
 const { sameWordPositions } = require('../tools/print-boundaries.js');
 
+const execFileAsync = promisify(execFile);
 const SKILL = path.join(__dirname, '..', 'skills', 'project-docs');
 const examples = path.join(SKILL, 'examples');
 const fixture = path.join(__dirname, 'fixtures', 'print', 'long-prd.md');
@@ -31,31 +33,31 @@ function scratch(t) {
 }
 
 function printChrome(source, pdf, dir, timing = []) {
-  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer',
+  return execFileAsync(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer',
     '--user-data-dir=' + path.join(dir, 'profile'), ...timing,
-    '--print-to-pdf=' + pdf, pathToFileURL(source).href], { stdio: 'pipe', timeout: 60000 });
+    '--print-to-pdf=' + pdf, pathToFileURL(source).href], { timeout: 60000 });
 }
 
-function print(source, margin, engine, dir, timing = ['--virtual-time-budget=4000']) {
+async function print(source, margin, engine, dir, timing = ['--virtual-time-budget=4000']) {
   const pdf = path.join(dir, `${path.basename(source, '.html')}-${engine}-${margin}.pdf`);
   const copy = a4Copy(source, margin);
   try {
     if (engine === 'WebKit') {
       const margins = margin == null ? ownMargins(fs.readFileSync(source, 'utf8')) : { t: margin, b: margin, l: margin };
-      printWebKit(copy, pdf, margins);
+      await printWebKit(copy, pdf, margins);
     }
-    else printChrome(copy, pdf, dir, timing);
-  } finally { fs.rmSync(copy, { force: true }); }
+    else await printChrome(copy, pdf, dir, timing);
+  } finally { removeCopy(copy); }
   return pdf;
 }
 
-function checkPrinted(pdf, source, margin, engine, dir) {
+async function checkPrinted(pdf, source, margin, engine, dir) {
   const html = fs.readFileSync(source, 'utf8');
   const margins = margin == null ? ownMargins(html) : { t: margin, r: margin, b: margin, l: margin };
   const planner = html.includes('<main class="project-document planner"');
   const it = html.includes('data-document-kind="it"');
   const itForm = it && /<main\b[^>]*\bdata-it-form="true"/.test(html);
-  const result = measurePdf(pdf, { source, margin });
+  const result = await measurePdf(pdf, { source, margin });
   const problems = failures(result).flatMap(page =>
     [...page.problems, ...page.reviews].map(failure => `page ${page.page} ${failure}`));
   assert.ok(result.a4, 'every page prints on portrait A4');
@@ -84,7 +86,7 @@ function checkPrinted(pdf, source, margin, engine, dir) {
   // Poppler can place RTL punctuation and spaces on either side of a run.
   const printedWords = value => (it ? value.toLowerCase() : value).normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
   if (planner && arabic) {
-    require('./fixtures/planner-folio-proof.cjs')({pdf, html, count:sheets.length, margin, margins, engine, dir, print, assert});
+    await require('./fixtures/planner-folio-proof.cjs')({pdf, html, count:sheets.length, margin, margins, engine, dir, print, assert});
     return sheets.join('\f');
   }
   for (const [i, sheet] of sheets.entries()) {
@@ -149,13 +151,13 @@ function checkDevelopmentCards(pdf, html, printed, language, engine) {
 
 for (const [engine, skip] of printers) {
   for (const [example, name] of documents) {
-    test(`${engine} prints ${example} ${name} on A4 at 10 and 15 mm with its document-specific footer`, { skip }, (t) => {
+    test(`${engine} prints ${example} ${name} on A4 at 10 and 15 mm with its document-specific footer`, { skip }, async (t) => {
       const dir = scratch(t);
       const source = path.join(dir, `${name}.html`);
       fs.copyFileSync(path.join(examples, example, 'docs', `${name}.html`), source);
       for (const margin of name === 'it-form' ? [10, 15, null] : [10, 15]) {
-        const pdf = print(source, margin, engine, dir);
-        checkPrinted(pdf, source, margin, engine, dir);
+        const pdf = await print(source, margin, engine, dir);
+        await checkPrinted(pdf, source, margin, engine, dir);
         if (name === 'it') {
           assert.equal(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m)[1], '2');
         }
@@ -166,33 +168,35 @@ for (const [engine, skip] of printers) {
     });
   }
 
-  test(`${engine} prints the long PRD at 10 and 15 mm with whole table rows and all 72 records`, { skip }, (t) => {
+  test(`${engine} prints the long PRD at 10 and 15 mm with whole table rows and all 72 records`, { skip }, async (t) => {
     const dir = scratch(t), docs = path.join(dir, 'docs');
     fs.mkdirSync(docs);
     const input = path.join(docs, 'prd.md'), source = path.join(docs, 'prd.html');
     fs.copyFileSync(fixture, input);
     execFileSync(process.execPath, [path.join(SKILL, 'scripts', 'doc-page.js'), input], { stdio: 'pipe' });
     for (const margin of [10, 15]) {
-      const printText = checkPrinted(print(source, margin, engine, dir), source, margin, engine, dir);
+      const pdf = await print(source, margin, engine, dir);
+      const printText = await checkPrinted(pdf, source, margin, engine, dir);
       assert.deepEqual((printText.match(/LPRD\d{3}Z/g) || []).sort(), Array.from({ length: 72 }, (_, i) => `LPRD${String(i + 1).padStart(3, '0')}Z`));
       assert.equal((printText.match(/LPRDENDZ/g) || []).length, 1);
     }
   });
 
   for (const language of ['en', 'ar']) {
-    test(`${engine} fills the ${language} development PRD at its own A4 margins with whole cards and date rows`, { skip }, (t) => {
+    test(`${engine} fills the ${language} development PRD at its own A4 margins with whole cards and date rows`, { skip }, async (t) => {
       const dir = scratch(t), docs = path.join(dir, 'docs');
       fs.mkdirSync(docs);
       const input = path.join(docs, 'prd.md');
       fs.copyFileSync(path.join(__dirname, 'fixtures', 'print', 'develop-prd-' + language + '.md'), input);
       const source = require(path.join(SKILL, 'scripts', 'doc-page.js')).generate(input);
-      const pdf = print(source, null, engine, dir);
+      const pdf = await print(source, null, engine, dir);
       const html = fs.readFileSync(source, 'utf8');
-      checkDevelopmentCards(pdf, html, checkPrinted(pdf, source, null, engine, dir), language, engine);
+      const printed = await checkPrinted(pdf, source, null, engine, dir);
+      checkDevelopmentCards(pdf, html, printed, language, engine);
     });
   }
 
-  test(`${engine} prints a long IT request table with whole rows and its final row with Approval`, { skip }, (t) => {
+  test(`${engine} prints a long IT request table with whole rows and its final row with Approval`, { skip }, async (t) => {
     const dir = scratch(t), docs = path.join(dir, 'docs');
     fs.mkdirSync(docs);
     const input = path.join(docs, 'it.md');
@@ -204,8 +208,8 @@ for (const [engine, skip] of printers) {
       rows.join('\n') + '\n');
     const source = require(path.join(SKILL, 'scripts/doc-page.js')).generate(input);
     for (const margin of [10, 15]) {
-      const pdf = print(source, margin, engine, dir);
-      const printed = checkPrinted(pdf, source, margin, engine, dir);
+      const pdf = await print(source, margin, engine, dir);
+      const printed = await checkPrinted(pdf, source, margin, engine, dir);
       assert.ok(Number(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m)[1]) > 1);
       assert.deepEqual(printed.match(/ITREQ\d{3}/g), requests);
       const lastSheet = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).trimEnd().split('\f').at(-1);
@@ -216,7 +220,7 @@ for (const [engine, skip] of printers) {
     ['en', 'IT document', 'v1 · Draft', 'Question group', 'Can the service desk confirm the request', 'Write the answer here'],
     ['ar', 'وثيقة تقنية المعلومات', 'الإصدار 1 · مسودة', 'مجموعة أسئلة', 'هل يمكن لمسؤول تقنية المعلومات تأكيد الطلب', 'يرجى تأكيد الإجابة'],
   ]) {
-    test(`${engine} prints a long ${lang} IT form at both A4 margins with whole rows and a filled last sheet`, { skip }, (t) => {
+    test(`${engine} prints a long ${lang} IT form at both A4 margins with whole rows and a filled last sheet`, { skip }, async (t) => {
       const dir = scratch(t);
       const docs = path.join(dir, 'docs');
       fs.mkdirSync(docs);
@@ -228,8 +232,8 @@ for (const [engine, skip] of printers) {
       const source = path.join(docs, 'it-form.html');
       execFileSync(process.execPath, [path.join(SKILL, 'scripts', 'doc-page.js'), input, '--form'], { stdio: 'pipe' });
       for (const margin of [10, 15]) {
-        const pdf = print(source, margin, engine, dir);
-        checkPrinted(pdf, source, margin, engine, dir);
+        const pdf = await print(source, margin, engine, dir);
+        await checkPrinted(pdf, source, margin, engine, dir);
         const sheets = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).trimEnd().split('\f');
         assert.ok(sheets.length >= 3);
         const countMark = (sheet, marker) => (sheet.match(new RegExp(marker, 'g')) || []).length;
@@ -253,7 +257,7 @@ for (const [engine, skip] of printers) {
       '| ما نحتاجه | السبب | المسؤول في تقنية المعلومات | تاريخ الطلب | تاريخ الاستلام | الحالة |', 'قيد الانتظار',
     ['مسؤول تقنية المعلومات', 'مدير البنية التحتية والمعلومات'], ['مسؤول', 'التحتية', 'والمعلومات']],
   ]) {
-    test(`${engine} keeps ${language} IT roles whole and breaks a long hostname after a dot`, { skip }, (t) => {
+    test(`${engine} keeps ${language} IT roles whole and breaks a long hostname after a dot`, { skip }, async (t) => {
       const dir = scratch(t), docs = path.join(dir, 'docs');
       fs.mkdirSync(docs);
       const input = path.join(docs, 'it.md');
@@ -261,7 +265,7 @@ for (const [engine, skip] of printers) {
       const rows = roles.map((role, i) => `| ${i ? 'QA' : hostname} | — | ${role} | — | — | ${status} |`);
       fs.writeFileSync(input, header + '\n|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
       const source = require(path.join(SKILL, 'scripts/doc-page.js')).generate(input);
-      const pdf = print(source, 15, engine, dir);
+      const pdf = await print(source, 15, engine, dir);
       const xml = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
       const words = [...xml.matchAll(/<word [^>]+>(.*?)<\/word>/g)].map(([, word]) => word.normalize('NFKC').replace(/\p{Cf}/gu, ''));
       for (const word of wholeWords) {
@@ -273,11 +277,12 @@ for (const [engine, skip] of printers) {
   }
 }
 
-function synthetic(t, css, content, engine = 'Chrome', form = false) {
+async function synthetic(t, css, content, engine = 'Chrome', form = false) {
   const dir = scratch(t), source = path.join(dir, 'probe.html');
   const it = form ? ' data-document-kind="it" data-it-form="true"' : '';
   fs.writeFileSync(source, `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>@page{size:A4;margin:10mm}body{margin:0}${css}</style></head><body><main class="project-document"${it}>${content}</main></body></html>`);
-  return measurePdf(print(source, 10, engine, dir), { source, margin: 10 });
+  const pdf = await print(source, 10, engine, dir);
+  return measurePdf(pdf, { source, margin: 10 });
 }
 
 const chromeSkip = printers[0][1];
@@ -346,11 +351,14 @@ for (const language of ['en', 'ar']) {
     ['Chrome', 'Chrome with a time budget', chromeSkip, ['--virtual-time-budget=6000']],
     ['WebKit', 'native WebKit', webKitSkip, []],
   ]) {
-    test(`${label} prints all 101 ${language} IT form questions with one folio per PDF page`, { skip }, (t) => {
+    test(`${label} prints all 101 ${language} IT form questions with one folio per PDF page`, { skip }, async (t) => {
       const dir = scratch(t);
       const { source, questionMarks } = fullDraft(language, dir);
-      const problems = [null, 10, 15].flatMap(margin =>
-        fullDraftPrintProblems(print(source, margin, engine, dir, timing), language, margin, questionMarks));
+      const problems = [];
+      for (const margin of [null, 10, 15]) {
+        const pdf = await print(source, margin, engine, dir, timing);
+        problems.push(...fullDraftPrintProblems(pdf, language, margin, questionMarks));
+      }
       assert.deepEqual(problems, []);
     });
   }
@@ -394,7 +402,7 @@ function openPrintWhileFontsLoad(html) {
 }
 
 for (const name of ['it', 'it-form']) {
-  test('Chrome prints Arabic ' + name + ' without waiting and keeps body text out of the folio', { skip: chromeSkip }, (t) => {
+  test('Chrome prints Arabic ' + name + ' without waiting and keeps body text out of the folio', { skip: chromeSkip }, async (t) => {
     const dir = scratch(t);
     const source = path.join(examples, 'cedar-clinic-ar', 'docs', name + '.html');
     for (const [variant, input] of [['immediate', source], ['early-beforeprint', path.join(dir, name + '.html')]]) {
@@ -402,20 +410,20 @@ for (const name of ['it', 'it-form']) {
         fs.writeFileSync(input, openPrintWhileFontsLoad(fs.readFileSync(source, 'utf8')));
       }
       const pdf = path.join(dir, variant + '.pdf');
-      printChrome(input, pdf, dir);
+      await printChrome(input, pdf, dir);
       assertArabicFooterClear(pdf);
     }
   });
 }
 
-test('WebKit rejects a last-sheet credit outside the bottom band even when it appears once', { skip: webKitSkip }, (t) => {
-  const result = synthetic(t, '', `<h1>Title</h1><p>The first paragraph</p>${credit}`, 'WebKit');
+test('WebKit rejects a last-sheet credit outside the bottom band even when it appears once', { skip: webKitSkip }, async (t) => {
+  const result = await synthetic(t, '', `<h1>Title</h1><p>The first paragraph</p>${credit}`, 'WebKit');
   assert.ok(result.a4);
   assert.equal(result.pages.length, 1);
   assert.deepEqual(result.pages[0].problems, ['has its credit above the foot of the last page']);
 });
-test('the project-document checker names a sparse first sheet, a stranded heading and an early credit', { skip: chromeSkip }, (t) => {
-  const result = synthetic(t, 'main{padding-top:80mm}section{break-before:page}', `<p>A short first page</p>${credit}<h2>Stranded heading</h2><section><p>The heading content</p></section>`);
+test('the project-document checker names a sparse first sheet, a stranded heading and an early credit', { skip: chromeSkip }, async (t) => {
+  const result = await synthetic(t, 'main{padding-top:80mm}section{break-before:page}', `<p>A short first page</p>${credit}<h2>Stranded heading</h2><section><p>The heading content</p></section>`);
   assert.match(result.pages[0].problems.join('\n'), /empty above its first text/);
   assert.match(result.pages[0].problems.join('\n'), /empty below its text/);
   assert.match(result.pages[0].problems.join('\n'), /title “Stranded heading” alone/);
@@ -423,8 +431,8 @@ test('the project-document checker names a sparse first sheet, a stranded headin
   assert.match(result.pages[1].problems.join('\n'), /missing the last-page credit/);
 });
 
-test('the project-document checker refuses a repeated or high credit on a single sheet', { skip: chromeSkip }, (t) => {
-  const result = synthetic(t, '', `<h1>Title</h1><p>The first paragraph</p>${credit}${credit}`);
+test('the project-document checker refuses a repeated or high credit on a single sheet', { skip: chromeSkip }, async (t) => {
+  const result = await synthetic(t, '', `<h1>Title</h1><p>The first paragraph</p>${credit}${credit}`);
   assert.equal(result.pages.length, 1);
   assert.match(result.pages[0].problems.join('\n'), /single “WorkSpace Labs” credit/);
   assert.match(result.pages[0].problems.join('\n'), /credit above the foot/);
@@ -440,19 +448,19 @@ test('the project-document checker refuses a repeated or high credit on a single
   assert.equal(sameWordPositions(positions(), positions(0.75)), false, 'other engines retain exact equality');
 });
 
-test('the project-document checker catches an actual table row split across two sheets', { skip: chromeSkip }, (t) => {
+test('the project-document checker catches an actual table row split across two sheets', { skip: chromeSkip }, async (t) => {
   const cells = '<p>A long row continues here.</p>'.repeat(85);
-  const result = synthetic(t, 'p{margin:0;line-height:24px}', `<h1>Title</h1><table><tbody><tr><td>${cells}</td><td>Other cell.</td></tr></tbody></table>${credit}`);
+  const result = await synthetic(t, 'p{margin:0;line-height:24px}', `<h1>Title</h1><table><tbody><tr><td>${cells}</td><td>Other cell.</td></tr></tbody></table>${credit}`);
   assert.ok(result.pages.length > 1);
   assert.ok(result.pages.some((p) => p.problems.includes('splits a table row across the page break')));
 });
 
-test('the IT form checker catches an empty closing sheet that stranded the signatures', { skip: chromeSkip }, (t) => {
+test('the IT form checker catches an empty closing sheet that stranded the signatures', { skip: chromeSkip }, async (t) => {
   const before = '<div class="it-mast"><span class="it-brand">WorkSpace Labs</span></div>' +
     '<h2 class="it-tracking-title">Request tracking</h2><table><tr><td>First row</td></tr></table>' +
     '<h2 class="it-notes-title">Notes</h2><p>Writing space</p>';
   const after = '<section><div class="it-sign">Answered by</div>' + credit + '</section>';
-  const result = synthetic(t, 'section{break-before:page}', before + after, 'Chrome', true);
+  const result = await synthetic(t, 'section{break-before:page}', before + after, 'Chrome', true);
   assert.equal(result.pages.length, 2);
   assert.equal(result.pages[1].exempt, false);
   assert.match(result.pages[1].problems.join('\n'), /empty between the form body and the folio/);
@@ -460,12 +468,12 @@ test('the IT form checker catches an empty closing sheet that stranded the signa
 });
 
 for (const [engine, skip] of printers) {
-  test(engine + ' prints the yellow marker without opaque dark bands', {skip}, (t) => {
+  test(engine + ' prints the yellow marker without opaque dark bands', {skip}, async (t) => {
     const dir = scratch(t), docs = path.join(dir,'docs'); fs.mkdirSync(docs);
     const input = path.join(docs,'prd.md');
     fs.writeFileSync(input,'# PRD: Marked words\n> v1 · Draft\n\n## What it is\nPaper **MARKER999** paper.\n');
     const html = require(path.join(SKILL,'scripts/doc-page')).generate(input);
-    const pdf = print(html,10,engine,dir);
+    const pdf = await print(html,10,engine,dir);
     const xml = execFileSync('pdftotext',['-bbox',pdf,'-'],{encoding:'utf8'});
     const bounds = xml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">MARKER999<\/word>/);
     assert.ok(bounds,'the print contains the marked word');

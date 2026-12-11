@@ -2,6 +2,14 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.26.1] - 2026-12-12
+
+**Fixed.** The page-fill checker removes its temporary print copies when interrupted. Git ignores
+copies left by a force-kill, and the skill folder test flags them before a release.
+
+**Verification.** All 725 tests passed on Node.js 18, 20 and 22 on macOS arm64. The Cedar and PRD
+fixture HTML matched 0.26.0 byte for byte.
+
 ## [0.26.0] - 2026-12-11
 
 **Added.** Development requirements print as planner cards with small status tags for the existing

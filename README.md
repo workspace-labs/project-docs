@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.26.0** · 715 tests (13 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.26.1** · 725 tests (5 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -154,13 +154,16 @@ On macOS or Linux:
 ```bash
 cd project-docs
 rm -f dist/project-docs.zip && mkdir -p dist
-(cd skills && zip -r -X ../dist/project-docs.zip project-docs -x '*.DS_Store')
+(cd skills && zip -r -X ../dist/project-docs.zip project-docs -x '*.DS_Store' '*/.page-fill-*')
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
 Set-Location project-docs
+if (Get-ChildItem -LiteralPath '.\skills\project-docs' -Recurse -Force -Filter '.page-fill-*') {
+    throw 'The skill folder contains a temporary page-fill copy.'
+}
 New-Item -ItemType Directory -Path '.\dist' -Force | Out-Null
 Compress-Archive -LiteralPath '.\skills\project-docs' -DestinationPath '.\dist\project-docs.zip' -Force
 ```

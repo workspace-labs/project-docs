@@ -2,6 +2,9 @@
 dist/
 *.pdf
 
+# Temporary HTML copies made by the page-fill print checker
+.page-fill-*
+
 # macOS
 .DS_Store
 

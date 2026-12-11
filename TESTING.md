@@ -1,7 +1,26 @@
 # How project-docs was tested
 
-**Last verified 2026-12-11 · Version 0.26.0** · 720 tests passed on each of Node.js 18.20.8,
+**Last verified 2026-12-12 · Version 0.26.1** · 725 tests passed on each of Node.js 18.20.8,
 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips.
+
+## 0.26.1 — temporary print copies (2026-12-12)
+
+Chrome was printing a Cedar Plan at 10 mm margins when the checker received SIGTERM, SIGINT and
+SIGHUP in separate runs. It exited with status 143, 130 and 129 respectively and removed its
+temporary HTML each time. A file made by hand beside the source kept its bytes after a normal
+print and an interrupted print. The 0.26.0 SIGTERM control left one copy.
+
+Git ignored a planted copy inside the Arabic example. The package test found it by path and passed
+after it was removed. A Unix zip test excluded copies at the skill root and in a nested example.
+
+All 15 regenerated Cedar pages and 16 PRD fixture variants matched their 0.26.0 SHA-256 hashes.
+Six paired Chrome checks matched the previous exit codes and page-fill verdicts, including a
+relative image and a failing Plan gap. The full suites ran under `caffeinate -dimsu` with Chrome,
+Poppler and native WebKit.
+
+The PowerShell zip command, physical printing, the Safari print dialog and other operating systems
+were not exercised. The 0.26.0 suite ran 720 tests with zero failures and zero skips on the same
+three Node versions.
 
 ## 0.26.0 — dropped PRD requirements (2026-12-11)
 

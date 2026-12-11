@@ -19,8 +19,41 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { pathToFileURL } = require('node:url');
+const { promisify } = require('node:util');
 const { markSource, checkBoundaries } = require('./print-boundaries.js');
-const { execFileSync } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+
+const copies = new Set();
+const printing = new AbortController();
+const exec = promisify(execFile);
+// The event loop must stay free to handle an interruption while a copy is on disk.
+const runPrinter = (file, args, timeout) => exec(file, args, { timeout, signal: printing.signal });
+
+function removeCopy(copy) {
+  if (!copies.has(copy)) return;
+  fs.rmSync(copy, { force: true });
+  copies.delete(copy);
+}
+
+function cleanCopiesOnExit() {
+  for (const copy of copies) {
+    try { removeCopy(copy); }
+    catch (error) { console.error(`page-fill: could not remove ${copy}: ${error.message}`); }
+  }
+}
+
+let cleanupRegistered = false;
+function registerCleanup() {
+  if (cleanupRegistered) return;
+  cleanupRegistered = true;
+  process.once('exit', cleanCopiesOnExit);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.once(signal, () => {
+      printing.abort();
+      process.exit(128 + os.constants.signals[signal]);
+    });
+  }
+}
 
 const LIMIT = 0.25;
 const FOLIO_RESERVE = 10; // millimetres, including the allowance for paper rounding
@@ -63,34 +96,46 @@ function styledCopy(src, text, rule) {
   if (text.includes(hash(before))) text = text.replace(hash(before), hash(after));
   else if (/Content-Security-Policy/i.test(text) && /style-src[^"]*sha256/.test(text)) throw fail('CSP', `${src}: its stylesheet hash was not found, so a changed copy would print unstyled`);
   text = text.replace(m[0], () => `<style>${after}</style>`);
-  const copy = path.join(path.dirname(src), `.page-fill-${crypto.randomUUID()}-${path.basename(src)}`);
-  fs.writeFileSync(copy, text, { flag: 'wx' });
+  const copy = path.resolve(path.dirname(src), `.page-fill-${crypto.randomUUID()}-${path.basename(src)}`);
+  registerCleanup();
+  const fd = fs.openSync(copy, 'wx');
+  copies.add(copy);
+  try {
+    try { fs.writeFileSync(fd, text); }
+    finally { fs.closeSync(fd); }
+  } catch (error) {
+    removeCopy(copy);
+    throw error;
+  }
   return copy;
 }
 
-function printChrome(src, pdf, work, chrome) {
+async function printChrome(src, pdf, work, chrome) {
   if (!chrome) throw fail('NOTOOLS', 'Google Chrome is needed to print');
   for (let attempt = 0; attempt < 2 && !fs.existsSync(pdf); attempt++) {
     try {
-      execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(work, 'profile' + attempt)}`,
-        '--virtual-time-budget=4000', `--print-to-pdf=${pdf}`, pathToFileURL(src).href], { stdio: 'ignore', timeout: 60000 });
+      await runPrinter(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(work, 'profile' + attempt)}`,
+        '--virtual-time-budget=4000', `--print-to-pdf=${pdf}`, pathToFileURL(src).href], 60000);
     } catch { /* retry once with a fresh profile */ }
   }
   if (!fs.existsSync(pdf)) throw fail('NOPRINT', `Chrome printed no PDF for ${src}`);
 }
 
 let webkit;
-function printWebKit(src, pdf, margins) {
-  if (!webkit) {
-    if (process.platform !== 'darwin' || !has('swiftc', '--version')) throw fail('NOTOOLS', 'macOS and swiftc are needed to print with WebKit');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-fill-webkit-'));
-    process.once('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-    const binary = path.join(dir, 'print-webkit');
-    try { execFileSync('swiftc', ['-O', path.join(__dirname, 'print-webkit.swift'), '-o', binary], { stdio: 'pipe' }); }
-    catch (e) { throw fail('NOPRINT', `swiftc could not compile the WebKit printer: ${e.stderr || e.message}`); }
-    webkit = binary;
-  }
-  try { execFileSync(webkit, [src, pdf, String(margins.t), String(margins.b), String(margins.l)], { timeout: 90000, stdio: 'pipe' }); }
+async function compileWebKit() {
+  if (process.platform !== 'darwin' || !has('swiftc', '--version')) throw fail('NOTOOLS', 'macOS and swiftc are needed to print with WebKit');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-fill-webkit-'));
+  process.once('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+  const binary = path.join(dir, 'print-webkit');
+  try { await runPrinter('swiftc', ['-O', path.join(__dirname, 'print-webkit.swift'), '-o', binary]); }
+  catch (e) { throw fail('NOPRINT', `swiftc could not compile the WebKit printer: ${e.stderr || e.message}`); }
+  return binary;
+}
+
+async function printWebKit(src, pdf, margins) {
+  webkit ??= compileWebKit().catch((error) => { webkit = null; throw error; });
+  const binary = await webkit;
+  try { await runPrinter(binary, [src, pdf, String(margins.t), String(margins.b), String(margins.l)], 90000); }
   catch (e) { throw fail('NOPRINT', `WebKit could not print the source: ${e.stderr || e.message}`); }
 }
 
@@ -193,30 +238,30 @@ function kindOf(html) {
   if (main?.[1].split(/\s+/).includes('project-document')) return 'document';
   return /class="sheet"/.test(html) ? 'plan' : 'form';
 }
-function inspect(src, { margin, kind, pdf }) {
+async function inspect(src, { margin, kind, pdf }) {
   const { chrome, missing } = tools();
   if (missing.length) throw fail('NOTOOLS', `missing Poppler command(s): ${missing.join(', ')}`);
   const html = fs.readFileSync(src, 'utf8'), own = ownMargins(html);
   const used = margin ?? (own ? null : 10);
   const margins = used == null ? own : { t: used, r: used, b: used, l: used };
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'page-fill-'));
-  function renderCopy(text, css, dest, engine) {
+  async function renderCopy(text, css, dest, engine) {
     const copy = styledCopy(src, text, css);
     try {
-      if (engine === 'webkit') printWebKit(copy, dest, margins);
+      if (engine === 'webkit') await printWebKit(copy, dest, margins);
       else if (engine === 'chrome-paper') {
         try {
-          execFileSync(process.execPath, [path.join(__dirname, 'print-chrome-paper.js'), chrome, path.join(work, 'paper-profile'),
-            copy, dest, ...[margins.t, margins.r, margins.b, margins.l].map(String)], { timeout: 55000, stdio: 'pipe' });
+          await runPrinter(process.execPath, [path.join(__dirname, 'print-chrome-paper.js'), chrome, path.join(work, 'paper-profile'),
+            copy, dest, ...[margins.t, margins.r, margins.b, margins.l].map(String)], 55000);
         } catch (e) { throw fail('NOPRINT', `Chrome could not print with the saved paper settings: ${e.stderr || e.message}`); }
       }
-      else printChrome(copy, dest, work, chrome);
-    } finally { fs.rmSync(copy, { force: true }); }
+      else await printChrome(copy, dest, work, chrome);
+    } finally { removeCopy(copy); }
   }
   try {
     if (!pdf) {
       pdf = path.join(work, 'original.pdf');
-      renderCopy(html, pageRule(used), pdf, 'chrome');
+      await renderCopy(html, pageRule(used), pdf, 'chrome');
     }
     const type = kind || kindOf(html), document = type === 'document';
     const it = document && /<main\b[^>]*\bdata-document-kind="it"/.test(html);
@@ -230,17 +275,17 @@ function inspect(src, { margin, kind, pdf }) {
       const painted = path.join(work, 'marked.pdf');
       // WKPrintOperation takes its paper and margins from NSPrintInfo; Chrome uses the page rule.
       const override = own && margin != null ? pageRule(margin) : '';
-      renderCopy(marks.html, (native ? override : pageRule(used)) + marks.css, painted, native ? 'webkit' : 'chrome');
+      await renderCopy(marks.html, (native ? override : pageRule(used)) + marks.css, painted, native ? 'webkit' : 'chrome');
       let matched = checkBoundaries(pdf, painted, marks.groups, result.pages, margins, { document, native, planner, it, itForm });
       if (!matched && native && override) {
         // A native caller may have specified only NSPrintInfo margins and kept the source CSS.
         const unchangedCSS = path.join(work, 'native-paper.pdf');
-        renderCopy(marks.html, marks.css, unchangedCSS, 'webkit');
+        await renderCopy(marks.html, marks.css, unchangedCSS, 'webkit');
         matched = checkBoundaries(pdf, unchangedCSS, marks.groups, result.pages, margins, { document, native, planner, it, itForm });
       } else if (!matched && !native) {
         // A saved Chrome PDF can get its paper and margins from the print settings instead of CSS.
         const paper = path.join(work, 'paper.pdf');
-        renderCopy(marks.html, override + marks.css, paper, 'chrome-paper');
+        await renderCopy(marks.html, override + marks.css, paper, 'chrome-paper');
         matched = checkBoundaries(pdf, paper, marks.groups, result.pages, margins, { document, planner, it, itForm });
       }
       if (!matched) result.pages[0].reviews.push(document
@@ -257,9 +302,9 @@ function measurePdf(pdf, { source, margin = null, kind = null }) {
   return inspect(path.resolve(source), { pdf: path.resolve(pdf), margin, kind });
 }
 const failures = (r) => r.pages.filter((p) => p.problems.length || p.reviews.length);
-module.exports = { measure, measurePdf, failures, tools, check, LIMIT, ownMargins, a4Copy, printWebKit };
+module.exports = { measure, measurePdf, failures, tools, check, LIMIT, ownMargins, a4Copy, removeCopy, printWebKit };
 
-if (require.main === module) {
+async function main() {
   const args = process.argv.slice(2), opt = {};
   while (args[0] && args[0].startsWith('--')) { const k = args.shift().slice(2); opt[k] = args.shift(); }
   const show = (name, r) => {
@@ -270,14 +315,16 @@ if (require.main === module) {
   };
   try {
     let failed = false;
-    if (opt.pdf) failed = show(opt.pdf, measurePdf(opt.pdf, { source: opt.source, margin: opt.margin == null ? null : Number(opt.margin), kind: opt.kind }));
+    if (opt.pdf) failed = show(opt.pdf, await measurePdf(opt.pdf, { source: opt.source, margin: opt.margin == null ? null : Number(opt.margin), kind: opt.kind }));
     else {
       if (!args.length) { console.error('usage: node tools/page-fill.js [--kind plan|form|document] [--margin mm] file.html …'); process.exit(2); }
-      for (const f of args) failed = show(f + (opt.margin ? ` (margin ${opt.margin} mm)` : ''), measure(f, { margin: opt.margin != null ? Number(opt.margin) : null, kind: opt.kind })) || failed;
+      for (const f of args) failed = show(f + (opt.margin ? ` (margin ${opt.margin} mm)` : ''), await measure(f, { margin: opt.margin != null ? Number(opt.margin) : null, kind: opt.kind })) || failed;
     }
-    process.exit(failed ? 1 : 0);
+    process.exitCode = failed ? 1 : 0;
   } catch (e) {
-    if (['NOTOOLS', 'NOPRINT', 'CSP', 'NOSTYLE'].includes(e.code)) { console.error('page-fill: ' + e.message + '; nothing was passed.'); process.exit(2); }
+    if (['NOTOOLS', 'NOPRINT', 'CSP', 'NOSTYLE'].includes(e.code)) { console.error('page-fill: ' + e.message + '; nothing was passed.'); process.exitCode = 2; return; }
     throw e;
   }
 }
+
+if (require.main === module) main();
