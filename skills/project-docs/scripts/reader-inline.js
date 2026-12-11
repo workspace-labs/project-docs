@@ -1,6 +1,15 @@
 'use strict';
 
 const esc = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Only a whole dropped requirement uses strike-through. Other tildes are literal prose or code.
+const retired = /^~~(\*\*M[1-9]\d*\.\*\* +\S(?:.*\S)?)~~$/u;
+
+const isRetiredRequirement = value => retired.test(value);
+
+function renderRetiredRequirement(value, render, renderRetiredText = render) {
+  const match = retired.exec(value);
+  return match ? '<s>' + renderRetiredText(match[1]) + '</s>' : render(value);
+}
 
 // The document prose uses bold field labels and inline code. Source table
 // cells and history bypass this formatter entirely.
@@ -20,6 +29,6 @@ function renderInline(value, html) {
   return result + prose(source.slice(start));
 }
 
-const inline = value => renderInline(value, true);
+const inline = value => renderRetiredRequirement(String(value), source => renderInline(source, true));
 const inlineText = value => renderInline(value, false);
-module.exports = {esc, inline, inlineText};
+module.exports = {esc, inline, inlineText, isRetiredRequirement, renderRetiredRequirement};

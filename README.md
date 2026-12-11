@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.25.1** · 702 tests (4 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.26.0** · 715 tests (13 new in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -84,8 +84,11 @@ English by default; **Arabic** turns every document, and the preview, right to l
 
 After approval of the PRD, IT document or Handover, the skill makes a self-contained HTML page and
 offers an A4 PDF. A PRD uses a planner layout and can show a picture of the people and services linked
-to its requirements. Bold phrases can highlight a success measure. The IT document uses a teal layout
-with an optional summary, answer tables and request tracking. Handover includes the maintenance terms.
+to its requirements. Development marks appear as small tags on requirement cards, beside the
+requirement and its check. Long workflow and risk sections in a marked development PRD can continue
+on the next sheet at an item boundary, with their labels repeated. Bold phrases can highlight a success
+measure. The IT document uses a teal layout with an optional summary, answer tables and request
+tracking. Handover includes the maintenance terms.
 
 Before IT answers, run `node "<this skill's folder>/scripts/doc-page.js" docs/it.md --form` from the
 project folder. The printable form contains the questions selected for the project, with any confirmed

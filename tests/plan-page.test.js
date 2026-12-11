@@ -96,6 +96,21 @@ test('Arabic plans give an Arabic page, right to left', () => {
   assert.match(fs.readFileSync(pageOf('cedar-clinic'), 'utf8'), /<html lang="en" dir="ltr">/);
 });
 
+test('a quoted dropped requirement prints struck through with its dated change', () => {
+  const html = render(parse(PLAN(STEP(1, 'not started',
+    '  - Changed 2026-12-11: retired before implementation.\n'))
+    .replace('try 1.', '~~**M2.** Retire the `~~old~~` control~~')));
+  const struck = '<s><strong>M2.</strong> Retire the <code>~~old~~</code> control</s>';
+  assert.ok(cardOf(html, 1).includes(struck), 'the card preview displays the quoted requirement');
+  assert.ok(popupOf(html, 1).includes(struck), 'the printed step displays the quoted requirement');
+  assert.match(popupOf(html, 1), /<time>Changed 2026-12-11 .*<p>retired before implementation<\/p>/);
+  assert.match(html, /<b>0<small>\/ 1<\/small>/, 'the page counts the one plan step');
+
+  const literal = render(parse(PLAN(STEP(1, 'not started')).replace('try 1.', '`~~**M2.** Retired~~`')));
+  assert.ok(popupOf(literal, 1).includes('<p>~~**M2.** Retired~~</p>'), 'inline code keeps its literal tildes');
+  assert.ok(!popupOf(literal, 1).includes('<s>'), 'an inline-code sample is never a dropped requirement');
+});
+
 test('a plan the script cannot read is refused with a reason, and no page is written', () => {
   assert.throws(() => parse('# PRD: Not a plan\n'), /not a plan/);
   assert.throws(() => parse('# Plan: X\n> v1 · Draft\n\n## Steps\n'), /no steps/);

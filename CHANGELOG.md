@@ -2,6 +2,18 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.26.0] - 2026-12-11
+
+**Added.** Development requirements print as planner cards with small status tags for the existing
+English and Arabic marks. Each card keeps its requirement number and check.
+
+**Fixed.** In marked development PRDs, long workflow columns and risk notes can continue at item
+boundaries with their labels repeated. Requirement cards, outcome cards, date rows and approval
+blocks stay whole.
+
+**Fixed.** Dropped PRD requirements print struck through with their dated change notes. They stay
+out of current requirement cards, picture links and check counts. Tildes in inline code stay literal.
+
 ## [0.25.1] - 2026-12-11
 
 **Fixed.** The filled IT document and questions form use the shorter approved titles in English

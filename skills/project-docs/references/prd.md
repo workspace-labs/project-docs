@@ -121,12 +121,20 @@ Other nested lines print in their original order below the date rows.
 ## The document
 
 Write exactly these headings, in this order. **The picture** is optional. Omit its entire section when the person has not supplied the relationships. Number the "must do" lines `M1`, `M2` and so on: the Plan
-names them, so a number never changes once the PRD is approved (a dropped line is struck through, not
-renumbered).
+names them, so a number never changes once the PRD is approved.
 
-Under each `M` line goes one `Check:` line, two spaces in: the acceptance test (UAT) tries these checks.
+Under each current `M` line goes one `Check:` line, two spaces in: the acceptance test (UAT) tries these checks.
 After approval, a change to the scope is a `Changed` line, approved by the person who approves the scope.
 For a [development](develop.md), put its mark at the end of the `M` line and keep the `Check:` directly below.
+
+When the scope approver drops a requirement, keep its number and old words in place. Put `~~` around
+the entire requirement after the list marker, with the dated `Changed` line indented below it. Take its
+link out of **The picture** and leave its check out of the current checks.
+
+```text
+- ~~**M2.** Send a weekly reminder.~~
+  - Changed 2026-12-11: From a weekly reminder → removed, because users check the list daily.
+```
 
 **Who decides** has these five lines, in this order. Someone who builds it only for themselves writes one
 line instead, `- **Owner**: <who>, alone.`. Their [Plan](plan.md) skips the fixed client delivery
@@ -228,6 +236,15 @@ for themselves writes under **من يقرر** one line, `- **المالك**: <م
 يصبح النص الغامق في معيار النجاح عنوان بطاقته. مثال الموعد المحدد
 `- التسليم: 2026-11-30 (ثابت).` والمرن `- تجربة النموذج: 2026-11-16 (قابل للتغيير).`
 تظهر بقية سطور المواعيد أسفل الصفوف بحسب ترتيبها.
+
+إذا وافق من يعتمد النطاق على إسقاط متطلب، أبقِ رقمه ونصه السابق في موضعهما. ضع `~~` حول سطر
+المتطلب كله بعد شرطة القائمة، واكتب تحته سطر «تغيّر في» مؤرخًا بعد مسافتين. أزل رابطه من **الصورة**
+واستبعد فحصه من الفحوص الحالية.
+
+```text
+- ~~**M2.** يرسل النظام تذكيرًا أسبوعيًا.~~
+  - تغيّر في 2026-12-11: من تذكير أسبوعي إلى إلغائه، لأن المستخدمين يراجعون القائمة يوميًا.
+```
 
 ```markdown
 # متطلبات المنتج (PRD): <اسم المشروع>

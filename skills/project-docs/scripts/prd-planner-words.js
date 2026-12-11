@@ -30,4 +30,12 @@ const ar = {
   riskLabels: ['افتراض', 'خطر'],
 };
 
-module.exports = { en, ar };
+const developmentMarks = {
+  'works today': 'Works today',
+  changes: 'Changes',
+  'found in code': 'Found in code, not confirmed',
+  'يعمل اليوم': 'يعمل اليوم',
+  'يتغير': 'يتغير',
+};
+
+module.exports = { en, ar, developmentMarks };

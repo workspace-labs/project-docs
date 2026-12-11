@@ -8,6 +8,7 @@ const { costSummary } = require('./reader-trd-cost');
 const { figure } = require('./reader-trd-figure');
 const { isIncidentSequence } = require('./reader-sections');
 const { inlineText } = require('./reader-markdown');
+const { renderRetiredRequirement } = require('./reader-inline');
 const { headingLabel } = require('./reader-language');
 
 // Every paper item is admitted whole. A row uses as many lines as its tallest
@@ -39,7 +40,7 @@ function renderPrint(doc, ctx, { name, project, lead, body, extras }) {
   const { ar, esc } = ctx;
   // Engineering labels are English on both pages; full sentences (ending in a stop) stay in the page's language.
   const tr = (en, arabic) => ar && /[.:]$/u.test(en) ? arabic : en;
-  const text = value => esc(plain(value));
+  const text = value => renderRetiredRequirement(value, source => esc(plain(source)), ctx.inline);
   const used = new Set();
   const find = (...titles) => doc.sections.find(s => titles.includes(s.title));
   const omitted = n => n > 0 ? '<small class="print-more" dir="ltr">' + tr(n + ' more in the source', n + ' إضافية في المصدر') + '</small>' : '';
@@ -104,7 +105,7 @@ function renderPrint(doc, ctx, { name, project, lead, body, extras }) {
     for (const item of entries(blocks)) {
       if (item.history) { html += note(item.value); count++; }
       else if (item.notes?.length) {
-        html += '<p>' + esc(item.value) + '</p>' + item.notes.map(note).join('');
+        html += '<p>' + renderRetiredRequirement(item.value, esc, ctx.inline) + '</p>' + item.notes.map(note).join('');
         count += 1 + item.notes.length;
       }
     }

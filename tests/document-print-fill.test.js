@@ -51,6 +51,7 @@ function print(source, margin, engine, dir, timing = ['--virtual-time-budget=400
 
 function checkPrinted(pdf, source, margin, engine, dir) {
   const html = fs.readFileSync(source, 'utf8');
+  const margins = margin == null ? ownMargins(html) : { t: margin, r: margin, b: margin, l: margin };
   const planner = html.includes('<main class="project-document planner"');
   const it = html.includes('data-document-kind="it"');
   const itForm = it && /<main\b[^>]*\bdata-it-form="true"/.test(html);
@@ -74,7 +75,7 @@ function checkPrinted(pdf, source, margin, engine, dir) {
     const creditBox = /<word [^>]*?yMin="([\d.]+)"[^>]*>WorkSpace<\/word>/;
     const creditY = Number(last.match(creditBox)?.[1]);
     const paperHeight = Number(last.match(/height="([\d.]+)"/)?.[1]);
-    assert.ok(creditY >= paperHeight - (margin + 10) * 72 / 25.4 && creditY <= paperHeight - margin * 72 / 25.4,
+    assert.ok(creditY >= paperHeight - (margins.b + 10) * 72 / 25.4 && creditY <= paperHeight - margins.b * 72 / 25.4,
       'the printed credit begins in the bottom ten millimetres of the final printable area');
   }
   const arabic = /<html lang="ar"/.test(html);
@@ -83,15 +84,15 @@ function checkPrinted(pdf, source, margin, engine, dir) {
   // Poppler can place RTL punctuation and spaces on either side of a run.
   const printedWords = value => (it ? value.toLowerCase() : value).normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
   if (planner && arabic) {
-    require('./fixtures/planner-folio-proof.cjs')({pdf, html, count:sheets.length, margin, engine, dir, print, assert});
-    return sheets.join('\n');
+    require('./fixtures/planner-folio-proof.cjs')({pdf, html, count:sheets.length, margin, margins, engine, dir, print, assert});
+    return sheets.join('\f');
   }
   for (const [i, sheet] of sheets.entries()) {
     const number = arabic ? `صفحة ${i + 1} من ${sheets.length}` : `Page ${i + 1} of ${sheets.length}`;
     const footer = sheet.split('\n').map(printedWords).find(line => line.includes(printedWords(number)));
     assert.ok(footer?.includes(printedWords(name)), `sheet ${i + 1} has its localized number and document name`);
   }
-  return sheets.join('\n');
+  return sheets.join('\f');
 }
 
 const documents = [
@@ -100,6 +101,52 @@ const documents = [
   ['cedar-clinic', 'it'], ['cedar-clinic-ar', 'it'],
   ['cedar-clinic', 'it-form'], ['cedar-clinic-ar', 'it-form'],
 ];
+
+function checkDevelopmentCards(pdf, html, printed, language, engine) {
+  const arabic = language === 'ar';
+  const changes = arabic ? 'يتغير' : 'Changes', retained = arabic ? 'يعمل اليوم' : 'Works today';
+  const marked = new Map([[2, changes], [3, changes], [4, changes], [10, changes], [11, retained], [13, changes]]);
+  const cards = html.split('<div class="box requirement planner-atomic">').slice(1);
+  assert.equal(cards.length, 13, 'all numbered requirements use an atomic card');
+  const sheets = printed.normalize('NFKC').replace(/\p{Cf}/gu, '').split('\f');
+  function sameSheet(...tokens) {
+    const hits = tokens.map(token => sheets.flatMap((sheet, i) =>
+      [...sheet.matchAll(new RegExp('\\b' + token + '\\b', 'g'))].map(() => i)));
+    assert.equal(hits[0].length, 1, tokens[0] + ' appears once');
+    for (const pages of hits.slice(1)) assert.deepEqual(pages, hits[0], tokens.join(' and ') + ' print whole');
+    return sheets[hits[0][0]];
+  }
+  for (const [i, card] of cards.entries()) {
+    const title = card.match(/<p class="rq">([^<]+)<\/p>/)?.[1];
+    assert.ok(title);
+    assert.doesNotMatch(title, /\((?:changes|works today|يتغير|يعمل اليوم)\)/u);
+    const tags = card.match(/<div class="req-body">([\s\S]*?)<p class="rq">/)[1].replace(/<[^>]+>/g, '');
+    assert.equal(tags, marked.get(i + 1) || '', 'requirement M' + (i + 1) + ' has its expected tag');
+    const id = String(i + 1).padStart(2, '0');
+    const sheet = sameSheet('M' + (i + 1), 'REQ' + id, 'QA' + id);
+    // Native Arabic Playpen glyphs need the source check above, since Quartz
+    // does not preserve their Unicode text. The Latin card markers remain readable.
+    if (tags && (!arabic || engine === 'Chrome')) {
+      assert.match(sheet, new RegExp(tags.replaceAll(' ', '[ \\t]+'), 'iu'), 'tag reaches the print');
+    }
+  }
+  sameSheet('OUTCOMESTART', 'OUTCOMEEND');
+  sameSheet('DATEONE', '2026-12-14');
+  sameSheet('DATETWO', '2026-12-18');
+  assert.match(sheets.at(-1), /Reviewer[\s\S]*Reviewer/, 'approval details and signature print together');
+  assert.deepEqual((printed.match(/RISK\d{2}/g) || []).sort(),
+    Array.from({ length: 11 }, (_, i) => 'RISK' + String(i + 1).padStart(2, '0')));
+  if (arabic) {
+    const bounds = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
+    const tokens = /<word xMin="([\d.]+)"[^>]*>(M\d+\.|REQ\d{2})<\/word>/g;
+    const left = new Map([...bounds.matchAll(tokens)].map(([, x, token]) => [token, Number(x)]));
+    for (let i = 1; i <= 13; i++) {
+      assert.ok(left.get('M' + i + '.') > left.get('REQ' + String(i).padStart(2, '0')),
+        'Arabic requirement M' + i + ' prints its chip to the right of its sentence');
+    }
+  }
+}
+
 for (const [engine, skip] of printers) {
   for (const [example, name] of documents) {
     test(`${engine} prints ${example} ${name} on A4 at 10 and 15 mm with its document-specific footer`, { skip }, (t) => {
@@ -131,6 +178,19 @@ for (const [engine, skip] of printers) {
       assert.equal((printText.match(/LPRDENDZ/g) || []).length, 1);
     }
   });
+
+  for (const language of ['en', 'ar']) {
+    test(`${engine} fills the ${language} development PRD at its own A4 margins with whole cards and date rows`, { skip }, (t) => {
+      const dir = scratch(t), docs = path.join(dir, 'docs');
+      fs.mkdirSync(docs);
+      const input = path.join(docs, 'prd.md');
+      fs.copyFileSync(path.join(__dirname, 'fixtures', 'print', 'develop-prd-' + language + '.md'), input);
+      const source = require(path.join(SKILL, 'scripts', 'doc-page.js')).generate(input);
+      const pdf = print(source, null, engine, dir);
+      const html = fs.readFileSync(source, 'utf8');
+      checkDevelopmentCards(pdf, html, checkPrinted(pdf, source, null, engine, dir), language, engine);
+    });
+  }
 
   test(`${engine} prints a long IT request table with whole rows and its final row with Approval`, { skip }, (t) => {
     const dir = scratch(t), docs = path.join(dir, 'docs');

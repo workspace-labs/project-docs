@@ -1,13 +1,16 @@
 'use strict';
 const { esc, inline, renderBlocks, table } = require('./reader-markdown');
+const { isRetiredRequirement } = require('./reader-inline');
 const { language } = require('./reader-language');
 const words = require('./prd-planner-words');
 const { readPicture, drawPicture } = require('./prd-picture');
 
 const field = /^\*\*([^*]+?)(?::\*\*|\*\*:)(?: +(.+))?$/u;
+const developmentMark = /\s*\(([^()]*)\)(\.?)$/u;
 const first = block => block?.t === 'item' && block.kids[0]?.t === 'para' ? block.kids[0].lines.join(' ') : '';
 const label = t => '<span class="cap">' + esc(t) + '</span>';
-const tag = (t, tone = '') => '<span class="pill ' + tone + '"><span>' + esc(t) + '</span></span>';
+const tag = (t, tone = '', development = false) => '<span class="pill ' + tone + '"' +
+  (development ? ' data-development-mark dir="auto"' : '') + '><span>' + esc(t) + '</span></span>';
 const heading = t => t ? '<h2>' + esc(t) + '</h2>' : '';
 const box = (klass, content) => '<div class="box ' + klass + '">' + content + '</div>';
 const note = content => '<div class="note"><div>' + content + '</div></div>';
@@ -80,14 +83,19 @@ function layout(doc, lang, name) {
   function reqCard(b) {
     const m = /^[-+*]$/.test(b.marker) && /^\*\*(M([1-9]\d*)\.)\*\* +(.+)/u.exec(first(b));
     const check = first(b.kids?.[1]);
-    if (!m || !/^[-+*]$/.test(b.kids[1]?.marker) || !check.startsWith(L.check + ' ') || /\((?:works today|changes|found in code|يعمل اليوم|يتغير)\)\.?$/u.test(m[3])) return '';
+    if (!m || !/^[-+*]$/.test(b.kids[1]?.marker) || !check.startsWith(L.check + ' ')) return '';
+    const mark = developmentMark.exec(m[3]);
+    const markWord = mark && Object.hasOwn(words.developmentMarks, mark[1]) ? words.developmentMarks[mark[1]] : '';
+    const sentence = markWord ? m[3].slice(0, mark.index) : m[3];
+    if (markWord && (!sentence || sentence.startsWith('~~') || language[lang].tbd.test(sentence))) return '';
+    const development = markWord ? tag(markWord, '', true) : '';
     const links = picture?.requirements.get('M' + m[2]);
     const tags = links?.users.map(g => tag(g.label, picture.users.indexOf(g) % 2 ? 'terra' : '')).join('') || '';
     const waits = links?.services.some(s => s.waiting) ? '<span class="wait-tag">' + L.waitTag + '</span>' : '';
     const checkBlock = b.kids[1];
     return box('requirement planner-atomic', '<div class="chip">' + L.mustChip + '<b dir="ltr">' +
-      m[2].padStart(2, '0') + '</b><small dir="ltr">' + m[1] + '</small></div><div class="req-body">' + tags + waits +
-      '<p class="rq">' + format(m[3]) + '</p><div class="leaf check">' + label(L.checkTitle) +
+      m[2].padStart(2, '0') + '</b><small dir="ltr">' + m[1] + '</small></div><div class="req-body">' + tags + waits + development +
+      '<p class="rq">' + format(sentence + (markWord ? mark[2] : '')) + '</p><div class="leaf check">' + label(L.checkTitle) +
       ' ' + format(check.slice(L.check.length + 1)) + '</div>' +
       plain(checkBlock.kids.slice(1)) + plain(b.kids.slice(2)) + '</div>');
   }
@@ -193,7 +201,8 @@ function layout(doc, lang, name) {
     const exclusions = (by.excluded ? crossed(by.excluded, false) : '') + (by.later ? crossed(by.later, true) : '');
     const workflow = ['today','after'].filter(k => by[k]).map(k => box('workflow', tag(L[k], k === 'today' ? 'grey' : '') +
       rows(by[k], k === 'today' ? 'leaf dot' : 'leaf')));
-    const checks = by.must?.blocks.filter(b => first(b.kids?.[1]).startsWith(L.check + ' ')).length || 0;
+    const checks = by.must?.blocks.filter(b => !isRetiredRequirement(first(b)) &&
+      first(b.kids?.[1]).startsWith(L.check + ' ')).length || 0;
     const checkCount = ar ? 'عدد الفحوص: ' + checks : checks + (checks === 1 ? ' check' : ' checks');
     const terms = by.terms ? dates(by.terms) : { dates: '', budget: '' };
     const people = [];

@@ -12,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { blocks } = require('./markdown-blocks.js');
+const { inline, renderRetiredRequirement } = require('./reader-inline');
 
 const LANGS = {
   en: {
@@ -193,6 +194,7 @@ function kindOf(c, L) {
 }
 
 const firstText = (item) => (item.kids[0] && item.kids[0].t === 'para' ? item.kids[0].lines : null);
+const withoutCodeMarks = text => text.replace(/`/g, '');
 const listItemsIn = (item, out = []) => { // every list item inside this one, in reading order (quotes are not entered)
   for (const k of item.kids) if (k.t === 'item') { out.push(k); listItemsIn(k, out); }
   return out;
@@ -241,7 +243,11 @@ function readPlan(top, { asWritten = false } = {}) {
         if (seen.has(key)) throw new Error(`${where}: more than one ${label} line (keep one current line; history goes under it)`);
         seen.add(key);
         under = key;
-        if (key !== 'status') s[key] = asWritten ? value(label) : value(label).replace(/`/g, '');
+        if (key !== 'status') {
+          const text = value(label);
+          // A quoted retired requirement needs its code delimiters until the display step.
+          s[key] = asWritten || (key !== 'target' && text.includes('~~')) ? text : withoutCodeMarks(text);
+        }
         else if (lines.length > 1) throw new Error(`${where}: the ${label} must be on one line, exactly one of: ${L.statusForms}`);
         else status = value(label);
       }
@@ -293,6 +299,8 @@ const parse = (text) => readPlan(blocks(String(text).normalize('NFC')).kids);
 const parseAsWritten = (text) => readPlan(blocks(String(text)).kids, { asWritten: true });
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fieldProse = text => renderRetiredRequirement(text, value => esc(value.includes('~~') ? withoutCodeMarks(value) : value), inline);
+const historyProse = text => renderRetiredRequirement(text, esc, inline);
 
 const CSS = `
 :root{--bg:#f2f0eb;--ink:#121518;--ink2:#3a4148;--muted:#727a82;--line:#e2ddd3;--card:#fff;
@@ -419,9 +427,9 @@ function popup(s, i, total, L) {
   const statusHistory = s.changes.filter((c) => c.kind === 'status');
   // On paper only the first entry keeps the list title. The remaining entries can use the next page.
   const listTitle = s.state === 'blocked' ? '' : `<h4 class="print-list-title">${esc(U.decisions)}</h4>`;
-  const notes = s.notes.map((n, index) => `<li>${index === 0 ? listTitle : ''}${n.date ? `<time>${esc(n.date)}</time>` : ''}${esc(n.text)}</li>`).join('')
+  const notes = s.notes.map((n, index) => `<li>${index === 0 ? listTitle : ''}${n.date ? `<time>${esc(n.date)}</time>` : ''}${historyProse(n.text)}</li>`).join('')
     + statusHistory.map((c, index) => `<li class="ch">${index === 0 && !s.notes.length ? listTitle : ''}<time>${esc(U.statusOn(c.date))}</time>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}${c.why ? `<br><span class="small">${esc(U.because + c.why)}</span>` : ''}</li>`).join('');
-  const built = s.built ? `<p>${esc(s.built)}</p>`
+  const built = s.built ? `<p>${fieldProse(s.built)}</p>`
     : `<p class="none">${esc(s.state === 'done' || s.state === 'check' ? U.noBuiltLine : U.noBuilt)}</p>`;
   // A changed check: the first wording stays readable (a change may only add to it); each change below it
   // says what it is now, the part it replaced and why, and the newest one is marked as the latest.
@@ -435,21 +443,21 @@ function popup(s, i, total, L) {
     if (c.kind === 'unclear') {
       const line = c.under === 'note' ? L.note : c.under && c.under !== 'check' ? L.fields[c.under] : '';
       return `<div class="chg unclear"><time>${esc(U.changedOn(c.date))} · ${esc(line ? `${line} · ` : '')}${esc(U.asWritten)}</time>`
-        + `<p>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
+        + `<p>${historyProse(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
     }
     const latest = checkChanges.length > 1 && c === underCheck[underCheck.length - 1];
-    return `<div class="chg${latest ? ' latest' : ''}"><time>${latest ? `${esc(U.latest)} · ` : ''}${esc(U.changedOn(c.date))}</time><p>${esc(c.now)}</p>`
-      + `<p class="small">${esc(U.was + c.old)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
+    return `<div class="chg${latest ? ' latest' : ''}"><time>${latest ? `${esc(U.latest)} · ` : ''}${esc(U.changedOn(c.date))}</time><p>${historyProse(c.now)}</p>`
+      + `<p class="small">${esc(U.was)}${historyProse(c.old)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
   }).join('');
   const ran = s.state === 'check' ? `<p class="small">${esc(U.ran + s.when)}</p>` : '';
   const wait = s.state === 'blocked' ? `<div class="wait">${esc(U.wait + s.when)}</div>` : '';
   const decisions = notes ? `<ul class="tl">${notes}</ul>` : wait ? '' : `<p class="none">${esc(U.noDecisions)}</p>`;
-  const extra = (s.covers ? `<p class="small">${esc(U.covers + s.covers)}</p>` : '') + (s.target ? `<p class="small">${esc(U.target + s.target)}</p>` : '');
+  const extra = (s.covers ? `<p class="small">${esc(U.covers)}${fieldProse(s.covers)}</p>` : '') + (s.target ? `<p class="small">${esc(U.target + s.target)}</p>` : '');
   // A part's title and its first block print together, so a title never ends a page alone (review round 2).
   const top = (title, firstBlock) => `<div class="top"><h4>${esc(title)}</h4>${firstBlock}</div>`;
   const decisionPart = notes && !wait ? `<h4 class="screen-list-title">${esc(U.decisions)}</h4>${decisions}`
     : top(U.decisions, wait || decisions) + (wait ? decisions : '');
-  const checkP = `<p${checkChanges.length ? ' class="old"' : ''}>${esc(s.check)}</p>`;
+  const checkP = `<p${checkChanges.length ? ' class="old"' : ''}>${fieldProse(s.check)}</p>`;
   const prev = i > 1 ? `<label class="nav" for="r${i - 1}" tabindex="0">${U.prev} ${esc(U.step(i - 1))}</label>` : `<span class="nav off">${U.prev}</span>`;
   const next = i < total ? `<label class="nav" for="r${i + 1}" tabindex="0">${esc(U.step(i + 1))} ${U.next}</label>` : `<span class="nav off">${U.next}</span>`;
   const number = `<span class="num">${esc(U.stepOf(s.n, total))}${s.delivery ? ` · ${esc(U.deliveryTag)}` : ''}</span>`;
@@ -488,7 +496,7 @@ function render({ lang, title, steps }) {
         + (s.changes.some((c) => c.kind === 'check') ? `<span class="chip n">${esc(U.changedChip)}</span>` : '')
         + (k === 'done' ? `<span class="chip">✓ ${esc(s.when)}</span>` : '');
       return `<label class="card s-${k}" for="r${i}" tabindex="0"><div class="top"><span class="num">${esc(U.step(s.n))}</span>`
-        + `${s.delivery ? `<span class="tag">${esc(U.deliveryTag)}</span>` : ''}</div><h3>${esc(s.title)}</h3><p>${esc(s.check)}</p>`
+        + `${s.delivery ? `<span class="tag">${esc(U.deliveryTag)}</span>` : ''}</div><h3>${esc(s.title)}</h3><p>${fieldProse(s.check)}</p>`
         + `${k === 'blocked' ? `<div class="need">${esc(U.needs + s.when)}</div>` : ''}${chips ? `<div class="meta">${chips}</div>` : ''}</label>`;
     }).join('');
     return `<section class="col s-${k}"><h2><i></i>${esc(U.cols[k])}<span>${mine.length}</span></h2>${cards || `<div class="empty">${esc(U.empty)}</div>`}</section>`;

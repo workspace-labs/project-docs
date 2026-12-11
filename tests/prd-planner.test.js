@@ -90,6 +90,17 @@ for (const lang of ['en', 'ar']) {
       '770eb0e7896cdb48927e11a1e3cc06686e6f19c147b2fe5338bb5c0ff89eb216' :
       '87e5c3d7de3cd65938fe18b70124d6b3e68cda52d3968edb62a3353da10b931e');
   });
+
+  test(lang + ' regenerates an unmarked 0.25.1 PRD byte for byte', t => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'prd-pin-'));
+    t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const docs = path.join(folder, 'docs'); fs.mkdirSync(docs);
+    const input = path.join(docs, 'prd.md');
+    fs.copyFileSync(path.join(skill, 'examples', ar ? 'cedar-clinic-ar' : 'cedar-clinic', 'docs/prd.md'), input);
+    assert.equal(hash(fs.readFileSync(generate(input))), ar ?
+      '27ed7ed18757f9041cbbce7d03e87ebdbe7d8de7be0c4338eb739847e9815446' :
+      '6c5683aac55b5c161be9736832e88074762b8b9f8b3b21b0cce65dd99a1670e5');
+  });
 }
 test('only authored emphasis supplies a marker and a success headline', () => {
   const result = page('# PRD: X\n> v1 · Draft\n\n## What it is\nA **yellow** word.\n\n## Who decides\n- **Owner**: one.\n\n' +
@@ -106,9 +117,47 @@ test('older and amended sections retain history, development marks, open items, 
     '  - Check: still works.\n- ~~**M2.** Retired~~\n  - Changed 2026-12-01: A to B.\n- TBD: Still open.\n\n' +
     '## Other field\nSomething **important**.\n\n## Other field\n`<b>raw</b>`\n';
   const result = page(source);
-  assert.match(result, /Must stay \(works today\)[\s\S]+still works[\s\S]+Retired[\s\S]+class="change"[\s\S]+class="tbd"[\s\S]+important[\s\S]+&lt;b&gt;raw/);
-  assert.doesNotMatch(result, /class="project-picture"|class="box requirement planner-atomic"|class="approval-row"/);
+  assert.match(result, /class="box requirement planner-atomic"[\s\S]+data-development-mark[^>]*><span>Works today<\/span>[\s\S]+Must stay[\s\S]+still works[\s\S]+Retired[\s\S]+class="change"[\s\S]+class="tbd"[\s\S]+important[\s\S]+&lt;b&gt;raw/);
+  assert.doesNotMatch(result, /class="project-picture"|class="approval-row"|\(works today\)/);
+  assert.equal((result.match(/class="box requirement planner-atomic"/g) || []).length, 1);
   assert.equal((result.match(/<h2>Other field<\/h2>/g) || []).length, 2);
+});
+
+for (const [lang, mark, title] of [
+  ['en', 'works today', 'Works today'], ['en', 'changes', 'Changes'],
+  ['en', 'found in code', 'Found in code, not confirmed'],
+  ['ar', 'يعمل اليوم', 'يعمل اليوم'], ['ar', 'يتغير', 'يتغير'],
+  ['ar', 'found in code', 'Found in code, not confirmed'],
+]) {
+  test(lang + ' requirement with (' + mark + ') retains its grid, chip and check', () => {
+    const ar = lang === 'ar';
+    const start = ar ? '# متطلبات المنتج (PRD): م\n> الإصدار 1 · مسودة\n\n## ما يجب أن يفعله' :
+      '# PRD: A\n> v1 · Draft\n\n## What it must do';
+    const sentence = ar ? 'يسجل النظام الموعد' : 'The system records the appointment';
+    const check = ar ? 'الفحص: يظهر الموعد.' : 'Check: The appointment appears.';
+    const result = page(start + '\n- **M1.** ' + sentence + ' (' + mark + ').\n  - ' + check +
+      '\n- **M2.** ' + sentence + '.\n  - ' + check + '\n', lang);
+    const cards = result.split('<div class="box requirement planner-atomic">');
+    assert.equal(cards.length, 3);
+    assert.ok(cards[0].endsWith('<div class="unit grid c2 ">'));
+    assert.ok(cards[1].includes('<b dir="ltr">01</b><small dir="ltr">M1.</small>'));
+    assert.ok(cards[1].includes('data-development-mark dir="auto"><span>' + title + '</span>'));
+    assert.ok(cards[1].includes('<p class="rq">' + sentence + '.</p>'));
+    assert.ok(cards[1].includes('<div class="leaf check">'));
+    assert.ok(cards[1].includes(check.slice(check.indexOf(':') + 2)));
+    assert.ok(!cards[2].includes('data-development-mark'));
+    assert.ok(!result.includes('(' + mark + ')'));
+  });
+}
+
+test('ineligible development requirements stay plain and a code literal keeps its text', () => {
+  const result = page('# PRD: A\n> v1 · Draft\n\n## What it must do\n- ~~**M1.** Retired (changes)~~\n' +
+    '  - Check: Old.\n- **M2.** Unknown (works today)\n- TBD: Confirm the request (found in code)\n' +
+    '- **M3.** TBD: Confirm the ticket (changes)\n  - Check: Ask.\n' +
+    '- **M4.** Keep the literal `(changes)`\n  - Check: Read the output.\n');
+  assert.equal((result.match(/class="box requirement planner-atomic"/g) || []).length, 1);
+  assert.match(result, /Retired \(changes\)[\s\S]+Unknown \(works today\)[\s\S]+class="tbd"[\s\S]+Confirm the request \(found in code\)[\s\S]+Confirm the ticket \(changes\)[\s\S]+<code>\(changes\)<\/code>/);
+  assert.doesNotMatch(result, /data-development-mark/);
 });
 
 const base = pictureCase('en',1,3,0);

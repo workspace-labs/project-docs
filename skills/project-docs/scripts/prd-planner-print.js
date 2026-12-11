@@ -62,9 +62,61 @@
       } else { occupied = true; prefix = []; }
       return fits;
     }
+    // BEGIN DEVELOPMENT PRINT
+    // A workflow column and a risks note can carry whole items onto a new sheet.
+    // Keep the remaining column and any budget after the continuation in the queue.
+    function splitDevelopmentGrid(node, continuation) {
+      if (!node.matches('.grid')) return null;
+      const column = node.firstElementChild;
+      const workflow = column?.matches('.workflow');
+      const note = node.matches('.decisions.c1') && column?.querySelector(':scope > h2 + .note');
+      if (!workflow && !note) return null;
+
+      const label = workflow ? column.firstElementChild : note.previousElementSibling;
+      const items = [...(workflow ? column.children : note.firstElementChild.children)];
+      if (workflow) items.shift();
+      if (items.length < 2 || column.querySelector('.planner-atomic')) return null;
+
+      function fragment(first, end, isTail) {
+        const grid = node.cloneNode(false), box = column.cloneNode(false);
+        // Reproduce the heading as text, like the part's continuation title.
+        const title = label.cloneNode(true);
+        if (isTail) title.removeAttribute('data-print-ink');
+        box.append(title);
+        const rows = items.slice(first, end).map(item => item.cloneNode(true));
+        if (workflow) box.append(...rows);
+        else {
+          const wrap = note.cloneNode(false), inner = note.firstElementChild.cloneNode(false);
+          inner.append(...rows); wrap.append(inner); box.append(wrap);
+          if (isTail) for (let extra = note.nextElementSibling; extra; extra = extra.nextElementSibling) {
+            box.append(extra.cloneNode(true));
+          }
+        }
+        grid.append(box);
+        if (isTail) grid.append(...[...node.children].slice(1).map(child => child.cloneNode(true)));
+        if (grid.children.length === 1) {
+          grid.classList.remove('c2', 'c3'); grid.classList.add('c1');
+        }
+        return grid;
+      }
+
+      let lo = 1, hi = items.length - 1, best = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (place(fragment(0, mid, false), false, continuation)) { best = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      if (!best || !place(fragment(0, best, false), true, continuation)) return null;
+      return fragment(best, items.length, true);
+    }
+    // END DEVELOPMENT PRINT
     // Slice a long plain box at block, table-row or word boundaries. A Range keeps
     // list nesting and inline marks intact. Each table continuation repeats its head.
     function split(node, continuation, oversized) {
+      // BEGIN DEVELOPMENT PRINT
+      const developmentTail = splitDevelopmentGrid(node, continuation);
+      if (developmentTail) return developmentTail;
+      // END DEVELOPMENT PRINT
       if (node.matches('.planner-atomic,.picture-unit') || (!oversized && node.classList.contains('grid'))) return null;
       const points = [];
       function visit(parent) {

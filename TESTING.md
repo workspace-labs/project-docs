@@ -1,9 +1,43 @@
 # How project-docs was tested
 
-**Last verified 2026-12-11 · Version 0.25.1** · 702 tests passed on each of Node.js 18.20.8,
+**Last verified 2026-12-11 · Version 0.26.0** · 720 tests passed on each of Node.js 18.20.8,
 20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips.
 
+## 0.26.0 — dropped PRD requirements (2026-12-11)
+
+English and Arabic fixtures check that a dropped requirement keeps its original number, wording
+and dated change. They also check the current cards, picture links and check total, including a
+source with a former Check line still attached. Inline code keeps its literal tildes. The four new
+bilingual regression cases fail on 0.25.1 at the missing strike-through and pass on 0.26.0.
+
+Chrome printed the PRD, Drawing Sheets, Developer Map and Plan in both languages, using each
+page's existing source fields. Native macOS WebKit printed both PRDs. Raster comparisons locate
+the line through the words on paper, and the Arabic examples keep the requirement number at the
+right of the sentence. The 23 regenerated example pages match 0.25.1 byte for byte. A separate
+marked development PRD kept the Round 1 HTML hash and printed on seven sheets in both engines.
+
+## 0.26.0 — development PRD cards and print continuations (2026-12-11)
+
+The planner checks all five development marks, the English fallback in Arabic, plain treatment
+for TBD and unchecked lines, and the reading order of imported history. Seven
+updated or new assertions fail on 0.25.1 because marked requirements were missing their cards.
+The two unmarked PRD HTML hashes match 0.25.1, as do all other tracked HTML hashes after example
+regeneration. A separate headless Chrome print of the same unmarked PRD produced byte-identical PDFs.
+
+The English and Arabic development fixtures each have 13 requirements, six tags, long workflows
+and eleven risk items. Both fixtures print on seven portrait A4 sheets in Chrome and native macOS
+WebKit at their built-in margins. Every nonfinal sheet uses at least three quarters of its printable
+height. The print checks cover all requirements and checks, whole date rows, the outcome and approval,
+right-to-left Arabic positioning, and the page number and document name on each sheet. The four new
+browser cases fail the page-fill check on 0.25.1. The English fixture also passes at 10 mm and 15 mm
+in both engines.
+
+Physical printing, the Safari print dialog and platforms outside macOS were not run.
+
 ## 0.25.1 — IT titles, final sheet and table wrapping (2026-12-11)
+
+All 702 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 on macOS arm64,
+with zero failures and zero skips.
 
 The Cedar regeneration tests pin the four approved titles. The 101-question forms also
 check the two printed title lines in both languages. The 46-request print test checks that

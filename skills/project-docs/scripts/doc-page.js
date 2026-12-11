@@ -61,8 +61,14 @@ function render(source, file, form) {
     const { layout } = require('./prd-planner');
     const { fontCss } = require('./prd-planner-fonts');
     const css = fontCss(lang) + '\n' + fs.readFileSync(path.join(__dirname, 'prd-planner.css'), 'utf8');
-    const print = fs.readFileSync(path.join(__dirname, 'prd-planner-print.js'), 'utf8');
-    return page(lang, doc.title, css, print, layout(doc, lang, projectName));
+    const body = layout(doc, lang, projectName);
+    let print = fs.readFileSync(path.join(__dirname, 'prd-planner-print.js'), 'utf8');
+    // Standalone pages embed and hash the script. Preserve the released bytes for
+    // PRDs without a rendered development tag, including all existing examples.
+    if (!body.includes('<span class="pill " data-development-mark')) {
+      print = print.replace(/^ *\/\/ BEGIN DEVELOPMENT PRINT\r?\n[\s\S]*?^ *\/\/ END DEVELOPMENT PRINT\r?\n/gm, '');
+    }
+    return page(lang, doc.title, css, print, body);
   }
   const { name, purpose, project } = labels[lang][kind];
   const css = stylesheet();
