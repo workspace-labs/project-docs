@@ -136,14 +136,30 @@ test('body text, secondary labels, changes and open decisions meet 4.5:1 on thei
   }
 });
 
-test('linked destinations stay untouched and a missing docs directory is created for a Design-only project', t => {
+test('a missing docs directory is created for a Design-only project', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'project-docs-design-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  fs.writeFileSync(path.join(dir,'DESIGN.md'),'# Design: Sample\n## Look\nWhite.');
+  assert.equal(fs.existsSync(path.join(dir, 'docs')), false);
+  const dest = generate(dir);
+  assert.equal(dest, page(dir));
+  assert.match(load(dest), /White\./);
+});
+
+test('linked destinations stay untouched', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'project-docs-design-'));
   t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
   fs.writeFileSync(path.join(dir,'DESIGN.md'),'# Design: Sample\n## Look\nWhite.');
   const dest = generate(dir);
   const before = load(dest);
   fs.renameSync(dest, path.join(dir,'saved.html'));
-  fs.symlinkSync(path.join(dir,'saved.html'), dest);
+  try {
+    fs.symlinkSync(path.join(dir,'saved.html'), dest);
+  } catch (error) {
+    if (error.code !== 'EPERM') throw error;
+    t.skip('This system does not allow test symlinks.');
+    return;
+  }
   assert.throws(() => generate(dir), /left untouched/);
   assert.equal(load(path.join(dir,'saved.html')),before);
 });

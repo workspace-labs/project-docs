@@ -2,6 +2,17 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.26.2] - 2026-12-14
+
+**Fixed.** The output protection tests skip only their symlink checks when the system refuses test
+symlinks with `EPERM`. Handwritten and foreign output, source files, wrong extensions, generated-page
+refreshes and Design-only directory creation are still tested on those systems. Other symlink errors
+still fail.
+
+**Verification.** On Windows with Node.js 24.19.0, `node --test` reports 617 passed, zero failed and
+112 skipped (729 tests). Four skips report "This system does not allow test symlinks."; the other
+108 retain their existing tool and platform reasons. The installed skill is unchanged.
+
 ## [0.26.1] - 2026-12-12
 
 **Fixed.** The page-fill checker removes its temporary print copies when interrupted. Git ignores

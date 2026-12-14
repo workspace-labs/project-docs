@@ -424,14 +424,13 @@ test('an unknown form heading is refused with its line number before output is w
   assert.equal(fs.existsSync(path.join(dir, 'meeting-form.html')), false);
 });
 
-test('the command will not overwrite a link, the source, a file with the wrong extension or a foreign page', (t) => {
+test('the command will not overwrite the source, a file with the wrong extension or a foreign page', (t) => {
   const dir = workspace(t);
   const form = formFor(TEMPLATE[0]);
   const source = path.join(dir, 'meeting-form.md');
   const sourceWithHtmlSuffix = path.join(dir, 'source.html');
   const generated = path.join(dir, 'generated.html');
   const foreign = path.join(dir, 'foreign.html');
-  const linked = path.join(dir, 'linked.html');
   const wrongSuffix = path.join(dir, 'generated.txt');
   const oldPage = `<!doctype html>\n${MARKER}\n<p>old page</p>\n`;
   fs.writeFileSync(source, form);
@@ -439,10 +438,8 @@ test('the command will not overwrite a link, the source, a file with the wrong e
   fs.writeFileSync(generated, oldPage);
   fs.writeFileSync(foreign, '<p>keep this page</p>\n');
   fs.writeFileSync(wrongSuffix, oldPage);
-  fs.symlinkSync(generated, linked);
 
-  for (const [input, output, reason] of [[source, linked, /(?:symbolic )?link/i],
-    [sourceWithHtmlSuffix, sourceWithHtmlSuffix, /source|input|same/i], [source, wrongSuffix, /\.html/i],
+  for (const [input, output, reason] of [[sourceWithHtmlSuffix, sourceWithHtmlSuffix, /source|input|same/i], [source, wrongSuffix, /\.html/i],
     [source, foreign, /generat|marker|foreign|overwrite/i]]) {
     const bytes = fs.readFileSync(output);
     const result = run(input, output);
@@ -450,14 +447,36 @@ test('the command will not overwrite a link, the source, a file with the wrong e
     assert.match(result.stderr, reason);
     assert.deepEqual(fs.readFileSync(output), bytes, `must preserve ${path.basename(output)}`);
   }
-  assert.ok(fs.lstatSync(linked).isSymbolicLink());
-  assert.equal(fs.readFileSync(generated, 'utf8'), oldPage, 'a link target is preserved as well');
   const result = run(source, generated);
   assert.equal(result.status, 0, result.stderr);
   const replaced = fs.readFileSync(generated, 'utf8');
   assert.ok(replaced.includes(MARKER));
   assert.ok(replaced.includes(TEMPLATE[0].project));
   assert.ok(!replaced.includes('old page'));
+});
+
+test('the command will not overwrite a linked page or its target', (t) => {
+  const dir = workspace(t);
+  const source = path.join(dir, 'meeting-form.md');
+  const generated = path.join(dir, 'generated.html');
+  const linked = path.join(dir, 'linked.html');
+  const oldPage = `<!doctype html>\n${MARKER}\n<p>old page</p>\n`;
+  fs.writeFileSync(source, formFor(TEMPLATE[0]));
+  fs.writeFileSync(generated, oldPage);
+  try {
+    fs.symlinkSync(generated, linked);
+  } catch (error) {
+    if (error.code !== 'EPERM') throw error;
+    t.skip('This system does not allow test symlinks.');
+    return;
+  }
+  const bytes = fs.readFileSync(linked);
+  const result = run(source, linked);
+  assert.notEqual(result.status, 0, 'must refuse linked.html');
+  assert.match(result.stderr, /(?:symbolic )?link/i);
+  assert.deepEqual(fs.readFileSync(linked), bytes, 'must preserve linked.html');
+  assert.ok(fs.lstatSync(linked).isSymbolicLink());
+  assert.equal(fs.readFileSync(generated, 'utf8'), oldPage, 'a link target is preserved as well');
 });
 
 test('the first write works without hard links and preserves a file created during that write', (t) => {
