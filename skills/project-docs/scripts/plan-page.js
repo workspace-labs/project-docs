@@ -1,27 +1,33 @@
 #!/usr/bin/env node
-// The plan page: docs/plan.md → docs/plan.html, one self-contained file that shows the plan as a board.
+// The plan page: docs/plan.md → self-contained plan and progress pages.
 // Every card opens to its whole story (the plan, what was built, the person's decisions).
 // Cards open with plain HTML (a radio per step and labels), so the page works where JavaScript is off,
 // such as the iPhone file preview. Nothing is loaded from the network; Node.js with no packages.
 // The plan is read through its Markdown block structure (markdown-blocks.js), so an example in a code
 // block or in raw HTML is never taken for a step, and a real step is never hidden by one.
 //
-//   node plan-page.js docs/plan.md            → writes docs/plan.html beside it
+//   node plan-page.js docs/plan.md            → writes plan.html and, for English, where-i-am.html
 //   node plan-page.js docs/plan.md out.html
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const { blocks } = require('./markdown-blocks.js');
+const { realDate, working, workTimes, needs, checkParts } = require('./plan-fields');
+const { arabicBoard } = require('./plan-arabic-board');
+const { screen } = require('./plan-screen');
+const { live } = require('./plan-live');
+const { marker, readDocuments, writePages } = require('./plan-writing');
 const { inline, renderRetiredRequirement } = require('./reader-inline');
 
 const LANGS = {
   en: {
     title: /^Plan: (.+)$/s,
     step: /^Step (\d+): (.+)$/s,
-    fields: { covers: 'Covers', check: 'How we know it works', status: 'Status', target: 'Target', built: 'Built' },
+    fields: { covers: 'Covers', check: 'How we know it works', status: 'Status', target: 'Target', built: 'Built', part: 'Part', area: 'Where', needs: 'Needs' },
     note: 'Your note',
     section: 'Steps',
     status: {
+      work: working,
       todo: /^not started$/,
       blocked: /^⛔ waits for TBD: (\S.*)$/s,
       check: /^◐ waiting for your check \(ran: (\S.*?), (\d{4}-\d{2}-\d{2})\)$/s,
@@ -86,7 +92,7 @@ const LANGS = {
   },
 };
 
-const STATES = ['done', 'check', 'todo', 'blocked'];
+const PRINT_STATES = ['done', 'check', 'todo', 'blocked'];
 
 // Where "→" / «إلى» and "because" / «لأن» stand at the top level of an entry's sentence: outside every pair
 // of quotes, brackets and code marks. Words inside such a pair belong to the thing named, not to the entry.
@@ -129,9 +135,6 @@ function topLevel(s, L) {
   }
   return open.length ? null : found;
 }
-
-const realDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`))
-  && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 
 // Recognize variations in capitalization, Arabic shadda and paired emphasis so the caller can refuse
 // them with the step name. A colon or an initial digit after the label distinguishes it from prose.
@@ -218,17 +221,19 @@ function readPlan(top, { asWritten = false } = {}) {
   if (sections.length !== 1) throw new Error(`the plan needs exactly one "## ${L.section}" section`);
 
   const steps = [];
+  const statusForms = L.statusForms + (lang === 'en' ? ', or the working status' : '');
   let s = null, where = '', status = null, seen = null;
   const finish = () => {
     if (!s) return;
     if (status === null) throw new Error(`${where}: no ${L.fields.status} line`);
     if (!s.check) throw new Error(`${where}: no ${L.fields.check} line, or it is empty`);
     const st = Object.entries(L.status).map(([k, re]) => [k, status.match(re)]).find(([, m]) => m);
-    if (!st) throw new Error(`${where}: the ${L.fields.status} must be exactly one of: ${L.statusForms}`);
+    if (!st) throw new Error(`${where}: the ${L.fields.status} must be exactly one of: ${statusForms}`);
     s.state = st[0];
     const date = st[0] === 'done' ? st[1][1] : st[0] === 'check' ? st[1][2] : null;
     if (date !== null && !realDate(date)) throw new Error(`${where}: ${date} is not a real date`);
     s.when = st[0] === 'todo' ? '' : st[0] === 'check' ? `${st[1][1]}${L.comma}${st[1][2]}` : st[1][1];
+    if (s.state === 'work') s.work = workTimes(st[1], where, steps);
     s.delivery = L.delivery.some((d) => s.title.startsWith(d));
     steps.push(s);
   };
@@ -239,16 +244,25 @@ function readPlan(top, { asWritten = false } = {}) {
     if (lines) {
       const value = (label) => [lines[0].slice(label.length + 5), ...lines.slice(1)].join(' ').trim();
       for (const [key, label] of Object.entries(L.fields)) {
-        if (!isField(lines[0], label)) continue;
+        if (!isField(lines[0], label)) {
+          if (['part', 'area', 'needs'].includes(key) && lines[0].startsWith(`**${label}:**`)) {
+            throw new Error(`${where}: put a space after the ${label} label`);
+          }
+          continue;
+        }
         if (seen.has(key)) throw new Error(`${where}: more than one ${label} line (keep one current line; history goes under it)`);
         seen.add(key);
         under = key;
         if (key !== 'status') {
           const text = value(label);
+          if (key === 'needs') {
+            s.needs = needs(text, s.n, where);
+            continue;
+          }
           // A quoted retired requirement needs its code delimiters until the display step.
           s[key] = asWritten || (key !== 'target' && text.includes('~~')) ? text : withoutCodeMarks(text);
         }
-        else if (lines.length > 1) throw new Error(`${where}: the ${label} must be on one line, exactly one of: ${L.statusForms}`);
+        else if (lines.length > 1) throw new Error(`${where}: the ${label} must be on one line, exactly one of: ${statusForms}`);
         else status = value(label);
       }
       if (isField(lines[0], L.note)) {
@@ -292,6 +306,7 @@ function readPlan(top, { asWritten = false } = {}) {
   }
   finish();
   if (!steps.length) throw new Error('no steps found under the plan');
+  checkParts(steps, L.ui.step);
   return { lang, title: title[1].trim(), steps };
 }
 
@@ -302,15 +317,14 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const fieldProse = text => renderRetiredRequirement(text, value => esc(value.includes('~~') ? withoutCodeMarks(value) : value), inline);
 const historyProse = text => renderRetiredRequirement(text, esc, inline);
 
-const CSS = `
+const baseCSS = (rtlRule = '') => `
 :root{--bg:#f2f0eb;--ink:#121518;--ink2:#3a4148;--muted:#727a82;--line:#e2ddd3;--card:#fff;
 --done:#1c7a54;--done-t:#e2f2ea;--check:#b4730a;--check-t:#fbf0dc;--todo:#56616d;--todo-t:#eceef0;--blocked:#b2392a;--blocked-t:#f8e5e1;
 --r:16px;--sh:0 1px 1px #0000000a,0 2px 4px #0000000a,0 10px 24px -8px #0000001f;--sh-up:0 2px 2px #0000000d,0 8px 16px #00000012,0 24px 48px -12px #00000033}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
 background:radial-gradient(1200px 600px at 85% -10%,#fff 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#e9e4d8 0,transparent 60%),var(--bg);min-height:100vh}
-[dir=rtl] *{letter-spacing:0!important}
-.wrap{max-width:1320px;margin:0 auto;padding:40px 24px 64px}
+${rtlRule}.wrap{max-width:1320px;margin:0 auto;padding:40px 24px 64px}
 header{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
 .kicker{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 h1{font:700 40px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.03em;margin:6px 0}
@@ -403,32 +417,55 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:12.5px}
 
 // Only adds the keyboard; taps work without it. Enter or Space opens a focused card, focus moves into the
 // open card and Tab stays inside it, Esc closes and gives focus back to the card that opened it, the arrows
-// move between steps (swapped in Arabic).
-const JS = `(()=>{let opener=null;const rtl=document.dir==='rtl',pop=i=>document.getElementById('p'+i);
+// move between steps.
+const JS = `(()=>{let opener=null;const pop=i=>document.getElementById('p'+i);
 const cur=()=>{const o=document.querySelector('.r:checked:not(#r0)');return o?+o.id.slice(1):0;};
 const settle=()=>{const i=cur();if(i){pop(i).querySelector('.x').focus();}else if(opener){opener.focus();opener=null;}};
 const show=i=>{const r=document.getElementById('r'+i);if(r){r.checked=true;settle();}};
 document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('label[for]');if(!l)return;
-if(!cur()&&l.matches('.card,.here'))opener=l;setTimeout(settle,0);});
+if(l.htmlFor.startsWith('sheet-')){if(cur()){document.getElementById('r0').checked=true;opener=null;}return;}
+if(!/^r\\d+$/.test(l.htmlFor))return;
+if(!cur())opener=l;setTimeout(settle,0);});
 document.addEventListener('keydown',e=>{const t=e.target;
 if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('label[for]')){e.preventDefault();t.click();return;}
 const i=cur();if(!i)return;
 if(e.key==='Escape'){e.preventDefault();show(0);return;}
-if(e.key===(rtl?'ArrowLeft':'ArrowRight')){show(i+1);return;}
-if(e.key===(rtl?'ArrowRight':'ArrowLeft')){if(i>1)show(i-1);return;}
+if(e.key==='ArrowRight'){show(i+1);return;}
+if(e.key==='ArrowLeft'){if(i>1)show(i-1);return;}
 if(e.key==='Tab'){const f=[...pop(i).querySelectorAll('[tabindex="0"]')],k=f.indexOf(document.activeElement);e.preventDefault();
 f[e.shiftKey?(k<=0?f.length-1:k-1):(k<0||k===f.length-1?0:k+1)].focus();return;}
-const b=pop(i).querySelector('.d-body'),h=b.clientHeight*0.85,by={ArrowDown:40,ArrowUp:-40,PageDown:h,PageUp:-h,Home:-1e9,End:1e9}[e.key];
-if(by!==undefined&&t!==b){e.preventDefault();b.scrollBy(0,by);}});})();`;
+const h=window.innerHeight*0.85,by={ArrowDown:40,ArrowUp:-40,PageDown:h,PageUp:-h,Home:-1e9,End:1e9}[e.key];
+if(by!==undefined){e.preventDefault();window.scrollBy(0,by);}});
+const saved=history.state?.planPosition;
+const fromLink=new URLSearchParams(location.search).get('step');
+if(saved){
+  const sheet=document.getElementById(saved.sheet);
+  if(sheet?.matches('.paper-toggle'))sheet.checked=true;
+  const record=document.getElementById(saved.record);
+  if(record?.matches('.r')){
+    record.checked=true;
+    opener=document.querySelector('#board-'+saved.sheet?.slice(6)+' .card[for="'+record.id+'"]')
+      || document.querySelector('#board-'+saved.sheet?.slice(6)+' .card');
+  }
+  requestAnimationFrame(()=>window.scrollTo(0,saved.pageY));
+}else if(/^[1-9]\\d*$/.test(fromLink||'')){
+  const card=document.querySelector('[data-card="'+fromLink+'"]');
+  if(card){
+    const sheet=document.getElementById(card.closest('.board-sheet').id.replace('board-','sheet-'));
+    sheet.checked=true;opener=card;show(Number(fromLink));
+  }
+}
+})();`;
 
-function popup(s, i, total, L) {
+function recordDetails(s, L, screen = false) {
   const U = L.ui;
   const checkChanges = s.changes.filter((c) => c.kind === 'check');
+  const separator = screen ? ' — ' : ' · ';
   const statusHistory = s.changes.filter((c) => c.kind === 'status');
   // On paper only the first entry keeps the list title. The remaining entries can use the next page.
   const listTitle = s.state === 'blocked' ? '' : `<h4 class="print-list-title">${esc(U.decisions)}</h4>`;
   const notes = s.notes.map((n, index) => `<li>${index === 0 ? listTitle : ''}${n.date ? `<time>${esc(n.date)}</time>` : ''}${historyProse(n.text)}</li>`).join('')
-    + statusHistory.map((c, index) => `<li class="ch">${index === 0 && !s.notes.length ? listTitle : ''}<time>${esc(U.statusOn(c.date))}</time>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}${c.why ? `<br><span class="small">${esc(U.because + c.why)}</span>` : ''}</li>`).join('');
+    + statusHistory.map((c, index) => `<li class="ch">${index === 0 && !s.notes.length ? listTitle : ''}<time>${esc(U.statusOn(c.date).replace(' · ', separator))}</time>${esc(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}${c.why ? `<br><span class="small">${esc(U.because + c.why)}</span>` : ''}</li>`).join('');
   const built = s.built ? `<p>${fieldProse(s.built)}</p>`
     : `<p class="none">${esc(s.state === 'done' || s.state === 'check' ? U.noBuiltLine : U.noBuilt)}</p>`;
   // A changed check: the first wording stays readable (a change may only add to it); each change below it
@@ -442,11 +479,11 @@ function popup(s, i, total, L) {
   const changes = shown.map((c) => {
     if (c.kind === 'unclear') {
       const line = c.under === 'note' ? L.note : c.under && c.under !== 'check' ? L.fields[c.under] : '';
-      return `<div class="chg unclear"><time>${esc(U.changedOn(c.date))} · ${esc(line ? `${line} · ` : '')}${esc(U.asWritten)}</time>`
+      return `<div class="chg unclear"><time>${esc(U.changedOn(c.date))}${separator}${esc(line ? line + separator : '')}${esc(U.asWritten)}</time>`
         + `<p>${historyProse(c.raw ?? `${c.old} ${U.arrow} ${c.now}`)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
     }
     const latest = checkChanges.length > 1 && c === underCheck[underCheck.length - 1];
-    return `<div class="chg${latest ? ' latest' : ''}"><time>${latest ? `${esc(U.latest)} · ` : ''}${esc(U.changedOn(c.date))}</time><p>${historyProse(c.now)}</p>`
+    return `<div class="chg${latest ? ' latest' : ''}"><time>${latest ? `${esc(U.latest)}${separator}` : ''}${esc(U.changedOn(c.date))}</time><p>${historyProse(c.now)}</p>`
       + `<p class="small">${esc(U.was)}${historyProse(c.old)}</p>${c.why ? `<p class="small">${esc(U.because + c.why)}</p>` : ''}</div>`;
   }).join('');
   const ran = s.state === 'check' ? `<p class="small">${esc(U.ran + s.when)}</p>` : '';
@@ -458,59 +495,55 @@ function popup(s, i, total, L) {
   const decisionPart = notes && !wait ? `<h4 class="screen-list-title">${esc(U.decisions)}</h4>${decisions}`
     : top(U.decisions, wait || decisions) + (wait ? decisions : '');
   const checkP = `<p${checkChanges.length ? ' class="old"' : ''}>${fieldProse(s.check)}</p>`;
+  return { first, checkP, changes, extra, built, ran, notes: notes ? `<ul class="tl">${notes}</ul>` : '', decisionPart };
+}
+
+function popup(s, i, total, L, idPrefix = '') {
+  const U = L.ui;
+  const { first, checkP, changes, extra, built, ran, decisionPart } = recordDetails(s, L);
+  const top = (title, firstBlock) => `<div class="top"><h4>${esc(title)}</h4>${firstBlock}</div>`;
   const prev = i > 1 ? `<label class="nav" for="r${i - 1}" tabindex="0">${U.prev} ${esc(U.step(i - 1))}</label>` : `<span class="nav off">${U.prev}</span>`;
   const next = i < total ? `<label class="nav" for="r${i + 1}" tabindex="0">${esc(U.step(i + 1))} ${U.next}</label>` : `<span class="nav off">${U.next}</span>`;
   const number = `<span class="num">${esc(U.stepOf(s.n, total))}${s.delivery ? ` · ${esc(U.deliveryTag)}` : ''}</span>`;
-  const state = `<span class="state">${esc(U.state[s.state](s.when))}</span>`;
+  const state = `<span class="state">${esc(s.work ? 'Agent working' : U.state[s.state](s.when))}</span>`;
   // On paper the step header and the part title each occupy one line box. Orphans keeps these
   // lines, the optional history caption and the start of the check together. A long check can flow.
   const paperHead = `<div class="d-head print-head">${number}<h2>${esc(s.title)}</h2>${state}<span class="ico">◎</span></div>`;
-  return `<div class="pop s-${s.state}" id="p${i}" role="dialog" aria-modal="true" aria-labelledby="t${i}">`
+  return `<div class="pop s-${s.state}" id="${idPrefix}p${i}" role="dialog" aria-modal="true" aria-labelledby="${idPrefix}t${i}">`
     + `<label class="bg" for="r0" aria-hidden="true"></label><div class="sheet">`
     + `<div class="d-head"><label class="x" for="r0" tabindex="0" aria-label="${esc(U.close)}">×</label>`
-    + `${number}<h2 id="t${i}">${esc(s.title)}</h2>${state}</div>`
-    + `<div class="d-body" tabindex="0" role="region" aria-labelledby="t${i}"><div class="sec"><div class="ico">◎</div><div><div class="top plan-start">${paperHead}<h4>${esc(U.plan)}</h4>${first}${checkP}</div>${changes}${extra}</div></div>`
+    + `${number}<h2 id="${idPrefix}t${i}">${esc(s.title)}</h2>${state}</div>`
+    + `<div class="d-body" tabindex="0" role="region" aria-labelledby="${idPrefix}t${i}"><div class="sec"><div class="ico">◎</div><div><div class="top plan-start">${paperHead}<h4>${esc(U.plan)}</h4>${first}${checkP}</div>${changes}${extra}</div></div>`
     + `<div class="sec"><div class="ico">⚒</div><div>${top(U.built, built)}${ran}</div></div>`
     + `<div class="sec"><div class="ico">✎</div><div>${decisionPart}</div></div></div>`
     + `<div class="d-foot">${prev}${next}</div></div></div>`;
 }
 
-function render({ lang, title, steps }) {
-  const U = LANGS[lang].ui;
+function pages(plan, documents = []) {
+  const { title, steps } = plan;
+  const U = LANGS.en.ui;
   const total = steps.length;
-  const count = Object.fromEntries(STATES.map((k) => [k, steps.filter((s) => s.state === k).length]));
-  const hereIndex = Math.max(0, steps.findIndex((s) => s.state !== 'done'));
-  const here = steps.findIndex((s) => s.state !== 'done') === -1 ? null : steps[hereIndex];
+  const count = Object.fromEntries(PRINT_STATES.map(k => [k, steps.filter(s => s.state === k).length]));
   const circ = 2 * Math.PI * 34;
   const ring = `<svg width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="#ebe7de" stroke-width="9"/>`
     + `<circle cx="42" cy="42" r="34" fill="none" stroke="var(--done)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * count.done / total).toFixed(1)} ${circ.toFixed(1)}"/></svg>`;
-  const counts = STATES.map((k) => `<span class="s-${k}"><i></i><b>${count[k]}</b>${esc(U.cols[k])}</span>`).join('');
-  const hereBar = `<label class="here" for="r${hereIndex + 1}" tabindex="0"><span class="pulse"></span><em>${esc(U.here)}</em>`
-    + (here ? `<span>${esc(U.step(here.n))} · <strong>${esc(here.title)}</strong> — ${esc(U.where[here.state])}</span>` : `<span>${esc(U.where.done)}</span>`)
-    + `<span class="go">${esc(U.open)}</span></label>`;
-  const cols = STATES.map((k) => {
-    const mine = steps.map((s, i) => [s, i + 1]).filter(([s]) => s.state === k);
-    const cards = mine.map(([s, i]) => {
-      const chips = (s.built ? `<span class="chip">${esc(U.builtChip)}</span>` : '')
-        + (s.notes.length ? `<span class="chip n">${esc(U.notes(s.notes.length))}</span>` : '')
-        + (s.changes.some((c) => c.kind === 'check') ? `<span class="chip n">${esc(U.changedChip)}</span>` : '')
-        + (k === 'done' ? `<span class="chip">✓ ${esc(s.when)}</span>` : '');
-      return `<label class="card s-${k}" for="r${i}" tabindex="0"><div class="top"><span class="num">${esc(U.step(s.n))}</span>`
-        + `${s.delivery ? `<span class="tag">${esc(U.deliveryTag)}</span>` : ''}</div><h3>${esc(s.title)}</h3><p>${fieldProse(s.check)}</p>`
-        + `${k === 'blocked' ? `<div class="need">${esc(U.needs + s.when)}</div>` : ''}${chips ? `<div class="meta">${chips}</div>` : ''}</label>`;
-    }).join('');
-    return `<section class="col s-${k}"><h2><i></i>${esc(U.cols[k])}<span>${mine.length}</span></h2>${cards || `<div class="empty">${esc(U.empty)}</div>`}</section>`;
-  }).join('');
+  const counts = PRINT_STATES.map(k => `<span class="s-${k}"><i></i><b>${count[k]}</b>${esc(U.cols[k])}</span>`).join('');
+  const page = screen(plan, documents, LANGS.en, esc, fieldProse, step => recordDetails(step, LANGS.en, true));
   const radios = `<input class="r" type="radio" name="open" id="r0" checked aria-hidden="true" tabindex="-1">`
     + steps.map((_, i) => `<input class="r" type="radio" name="open" id="r${i + 1}" aria-hidden="true" tabindex="-1">`).join('');
-  const show = steps.map((_, i) => `#r${i + 1}:checked~.pops #p${i + 1}`).join(',') + '{display:flex}';
-  const pops = steps.map((s, i) => popup(s, i + 1, total, LANGS[lang])).join('');
-  return `<!doctype html>\n<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">`
+  const pops = steps.map((s, i) => popup(s, i + 1, total, LANGS.en, 'print-')).join('');
+  const work = steps.find(s => s.work)?.work;
+  const html = `<!doctype html>\n${marker('plan')}\n<html lang="en" dir="ltr"><head><meta charset="utf-8">`
     + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · ${esc(U.page)}</title>`
-    + `<style>${CSS}${show}</style></head><body>${radios}<div class="wrap"><header><div><div class="kicker">${esc(U.kicker)}</div><h1>${esc(title)}</h1></div>`
+    + `<style>${baseCSS()}${page.style}</style></head><body>${radios}${page.board}<div class="wrap paper-print"><header><div><div class="kicker">${esc(U.kicker)}</div><h1>${esc(title)}</h1></div>`
     + `<div class="meter"><div class="ring">${ring}<b>${count.done}<small>/ ${total}</small></b></div><div class="counts">${counts}</div></div></header>`
-    + `${hereBar}<div class="cols">${cols}</div><footer>${esc(U.footer)}</footer></div><div class="pops">${pops}</div><script>${JS}</script></body></html>\n`;
+    + `</div><div class="pops">${pops}</div><script>${JS}${work ? `;(${live})(${work.moment});` : ''}</script></body></html>\n`;
+  return { html, overview: page.overview };
 }
+
+const render = (plan, documents) => plan.lang === 'ar'
+  ? arabicBoard(plan, LANGS.ar, { CSS: baseCSS('[dir=rtl] *{letter-spacing:0!important}\n'), STATES: PRINT_STATES, esc, fieldProse, popup })
+  : pages(plan, documents).html;
 
 module.exports = { parse, parseAsWritten, render, readPlan };
 
@@ -520,7 +553,16 @@ if (require.main === module) {
   try {
     const plan = parse(fs.readFileSync(src, 'utf8'));
     const dest = out || path.join(path.dirname(src), 'plan.html');
-    fs.writeFileSync(dest, render(plan));
+    const folder = path.dirname(src);
+    if (plan.lang === 'ar' && path.basename(dest).toLowerCase() === 'where-i-am.html') {
+      throw new Error('an Arabic plan cannot write where-i-am.html');
+    }
+    if (plan.lang === 'ar' || out) {
+      writePages(src, [[dest, 'plan', render(plan, plan.lang === 'en' ? readDocuments(folder) : [])]]);
+    } else {
+      const { html, overview } = pages(plan, readDocuments(folder));
+      writePages(src, [[dest, 'plan', html], [path.join(folder, 'where-i-am.html'), 'where-i-am', overview]]);
+    }
     const done = plan.steps.filter((s) => s.state === 'done').length;
     console.log(`wrote ${dest}: ${plan.steps.length} steps, ${done} checked`);
   } catch (e) {

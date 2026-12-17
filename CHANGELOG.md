@@ -2,6 +2,21 @@
 
 All notable changes to this project. The version is the one named in `README.md`.
 
+## [0.27.0] - 2026-12-17
+
+**Added for English plans.** Where I am shows current progress, document states and decisions that need attention.
+The hand-drawn Plan map shows the reasons for dependencies and retains the full step records.
+A working step can show a live line and refresh while preserving the reader’s place. Arabic plans keep the 0.26.2 board and its existing plan format.
+
+**Plan template.** The English template shows two steps with Part, Where and Needs, including a
+dependency reason, and lists the working status.
+
+**Verification.** Built by Codex, reviewed by Claude. All 747 tests passed, including the browser files, on
+macOS arm64 with Node.js 20.20.2. Chrome and WebKit displayed a 42-step plan without JavaScript at
+seven widths from 390 to 1920 px. Keyboard navigation, the live line and refresh passed in both
+browsers. All 16 print comparisons matched 0.26.2 in text and page count. Six Arabic pages matched
+0.26.2 byte for byte. See [TESTING.md](TESTING.md) for the verification record.
+
 ## [0.26.2] - 2026-12-14
 
 **Fixed.** The output protection tests skip only their symlink checks when the system refuses test

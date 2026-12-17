@@ -27,3 +27,7 @@ and copyright credit are beside its font in `skills/project-docs/assets/document
 can use a locally installed Snell Roundhand or Waseem. Only their family names appear in the stylesheet.
 
 Everything else in this repository is MIT licensed (see `LICENSE`).
+
+The English Plan and Where I am pages embed Kalam (Indian Type Foundry) and Caveat (Impallari Type).
+Their SIL Open Font License 1.1 files are in `skills/project-docs/assets/plan/fonts/`. The generator uses Rough.js by Preet Shihn to draw the
+page frames. Its MIT licence is in `skills/project-docs/assets/plan/LICENSE-roughjs.txt`.

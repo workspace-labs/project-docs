@@ -145,14 +145,14 @@ test('a step that needs two open decisions waits until the last one settles, in 
   const FORMS = {
     en: {
       head: '# Plan: Trace\n> v1 · Draft\n\n## Steps\n', step: 'Step', covers: 'Covers', how: 'How we know it works', status: 'Status',
-      chip: 'Check changed', todo: 'not started', wait: (w) => `⛔ waits for TBD: ${w}`,
+      todo: 'not started', wait: (w) => `⛔ waits for TBD: ${w}`,
       moved: (a, b) => `  - Changed 2026-11-21: waited for ${a} → waits for ${b}, because the document settled it.`,
       freed: (a) => `  - Changed 2026-11-22: waited for ${a} → not started, because the document settled it.`,
       names: ['how the saved records are recovered', 'what Quill 2 may keep or train on'],
     },
     ar: {
       head: '# خطة التنفيذ: تتبع\n> الإصدار 1 · مسودة\n\n## الخطوات\n', step: 'الخطوة', covers: 'تغطي', how: 'كيف نعرف أنها تعمل', status: 'الحالة',
-      chip: 'تغيّر الفحص', todo: 'لم تبدأ', wait: (w) => `⛔ تنتظر ما لم يُحسم: ${w}`,
+      todo: 'لم تبدأ', wait: (w) => `⛔ تنتظر ما لم يُحسم: ${w}`,
       moved: (a, b) => `  - تغيّر في 2026-11-21: من انتظار ${a} إلى انتظار ${b}، لأن الوثيقة حسمته.`,
       freed: (a) => `  - تغيّر في 2026-11-22: من انتظار ${a} إلى لم تبدأ، لأن الوثيقة حسمته.`,
       names: ['كيف تُستعاد السجلات المحفوظة', 'ما يحق لـQuill 2 الاحتفاظ به أو التدريب عليه'],
@@ -176,8 +176,9 @@ test('a step that needs two open decisions waits until the last one settles, in 
       }
       const page = render(parse(plan(F, F.wait(last), '', moved)));
       assert.ok(page.includes(last) && page.includes(first), 'the page shows the next wait and keeps the earlier one');
-      assert.ok(!page.includes(F.chip), 'a move under Status shows no changed-check badge');
-      assert.ok(render(parse(plan(F, F.wait(last), moved, ''))).includes(F.chip), 'negative control: the same move under the check shows the badge');
+      assert.doesNotMatch(page, /<p class="old">/, 'a move under Status does not replace the check');
+      assert.match(render(parse(plan(F, F.wait(last), moved, ''))), /<p class="old">/,
+        'negative control: the same move under the check marks the previous check as history');
 
       const afterLast = parse(plan(F, F.todo, `${F.freed(last)}\n`, moved)).steps;
       assert.deepStrictEqual(afterLast.map((s) => s.state), ['todo', 'todo', 'todo'], 'free only after the last decision');

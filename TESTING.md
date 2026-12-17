@@ -1,7 +1,84 @@
 # How project-docs was tested
 
-**Last verified 2026-12-12 · Version 0.26.1** · 725 tests passed on each of Node.js 18.20.8,
-20.20.2 and 22.23.1 on macOS arm64. The runs were sequential, with zero failures and zero skips.
+**Last checked 2026-12-17 · Version 0.27.0**. All 747 tests passed on macOS arm64 with Node.js 20.20.2,
+browser files included. The non-print suite also passed on Node.js 18.20.8 and 22.23.1.
+
+## 0.27.0 — English Plan template round 5 (2026-12-17)
+
+- The new regression fills the English template and renders it. Round 4 showed the missing links
+  notice. Round 5 draws the line from step 1 to step 2 with its reason and omits that notice.
+- The non-print suite passed 639 of 639 tests on each Node.js version above, with zero failures
+  or skips. It excluded `document-print-fill.test.js`, `print-fill.test.js` and
+  `prd-picture-print.test.js`. The Arabic reference section matched 0.26.2 byte for byte.
+- Claude independently passed 747 of 747 tests, including the browser files, on the final candidate
+  (macOS arm64, Node.js 20.20.2), and repeated the Chrome and WebKit page checks, the 16 print
+  comparisons and the six Arabic comparisons. All passed. Not tried on a physical iPhone.
+- The release zip holds 194 files, with no tests, PDFs or temporary copies.
+
+## 0.27.0 — screen review round 4 (2026-12-17)
+
+- The English hand-drawn map, Where I am, the Part, Where and Needs fields, and the working status
+  apply to English plans. The Arabic board retains 0.26.2 output.
+- Cedar and independent Arabic cases for a blocked step, changed check, note and unknown fields
+  matched output from `8221599` byte for byte. Invalid working status, continued status and invalid
+  dates matched the old refusal messages. The Arabic command left an existing overview alone.
+- The English Cedar test requires one exit per source card across every part. The earlier overlap
+  tests still cover distinct sources in Cedar, a 42-step plan and 168 generated fan-ins. The excerpt
+  and copy checks cover sentence punctuation, word cuts, the Now title and capitalized waiting items.
+- The fresh-copy portable suite passed 638 tests with zero failures or skips on Node.js 18.20.8,
+  20.20.2 and 22.23.1. The three rendered print files listed below were excluded. All seven
+  generated Plan and Where I am outputs matched two repeat runs.
+- Static comparison against 0.26.2 matched the Arabic file and the English print CSS, headers and
+  records after normalizing record IDs and the Arabic-only CSS rule.
+- Claude independently passed 746 of 746 tests, including the browser files, on macOS arm64 with
+  Node.js 20.20.2. Chrome and WebKit displayed a 42-step plan without JavaScript at seven widths
+  from 390 to 1920 px. Keyboard navigation, the live line and refresh passed in both browsers.
+  All 16 rendered print comparisons matched 0.26.2 in text and page count. Six Arabic pages
+  matched 0.26.2 byte for byte.
+
+The rounds below record earlier candidates that included experimental Arabic screens before the scope changed.
+
+## 0.27.0 — screen review round 3 (2026-12-17)
+
+- The fresh-copy suite passed 639 tests on each of Node.js 18.20.8, 20.20.2 and 22.23.1
+  with zero failures and zero skips. The same three print test files listed below were excluded.
+- The stroke-overlap check covers both Cedar plans, a 42-step plan and 168 generated fan-ins.
+  The Round 2 router failed for both Cedar plans and the generated cases.
+- Screen tests cover straight lines with long reasons, edge-specific highlight and live classes,
+  Arabic numbers and Latin-first titles, overview state copy and date markup, and full-record links
+  for shortened checks.
+- All four plans retained byte-identical print markup, base CSS and the rule that hides the screen
+  view when printing. Current browser navigation, geometry and rendered print await independent review.
+
+## 0.27.0 — screen review round 2 (2026-12-17)
+
+- 631 tests passed on each of Node.js 18.20.8, 20.20.2 and 22.23.1 in a fresh source copy.
+  There were zero failures and zero skips among the selected suites. The three browser-dependent
+  print files listed below were excluded.
+- Added data checks for the bilingual Cedar map, routing and reason spacing, and checks for
+  bilingual screen content, full-page records, sheet ranges and the written dependency rules.
+  The eight generated example pages matched two repeat generations.
+- Round 2 print markup and base CSS matched Round 1 for all four plans after adjusting the
+  generated record IDs and removing Round 1 screen-only context. Rendered print, screen geometry,
+  and browser navigation were left for independent Chrome and WebKit review.
+
+## 0.27.0 — project progress and plan map (2026-12-17)
+
+- 626 tests passed on each Node version with zero failures and zero skips. This run excluded
+  `document-print-fill.test.js`, `print-fill.test.js` and `prd-picture-print.test.js`.
+  The unrestricted suite was attempted. Chrome exited at launch and native WebKit reported
+  sandbox permission errors, so the browser-dependent run was stopped.
+- The focused Plan and Developer Map suite passed 74 tests on each of the three Node versions.
+  It checks both languages, legacy inputs, invalid fields and dates, link reduction, a 42-step
+  plan, simulated live timing, paired writes, overwrite refusal, and escaped markup.
+- Each example generated the same bytes on repeat. All four Developer Maps matched 0.26.2
+  and freshly generated output. The prior print stylesheet, header and records match for all
+  four Plans after excluding the new screen-only content. Font ranges also passed.
+- The Pandoc comparison at seed 1 reported zero differences across 5,000 generated texts,
+  including 1,383 readable plans.
+- Pending independent browser checks include the approved look at desktop and phone width,
+  label navigation with scripts off, keyboard focus, live motion and scroll restoration,
+  and a rendered comparison of text and page counts in both print engines at 10 and 15 mm.
 
 ## 0.26.1 — temporary print copies (2026-12-12)
 

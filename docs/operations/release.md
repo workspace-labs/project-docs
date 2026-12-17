@@ -21,8 +21,10 @@ Every change after 0.1.0 is a release (see `AGENTS.md`).
    computer and phone width, or on a Mac run `tools/shot-mac.sh <looks.js>`. Both examples must say `ready`.
 
    **Check the plan page** after any change to `skills/project-docs/scripts/`: run
-   `node skills/project-docs/scripts/plan-page.js` on each example's `docs/plan.md`, open the four pages
-   (English and Arabic, computer and phone width, one card open, and printed), and, where Pandoc is
+   `node skills/project-docs/scripts/plan-page.js` on each example's `docs/plan.md`, open the generated Plan for each example and Where I am for the English examples
+   (English and Arabic, computer and phone width, with script-free parts, sheets and records). Compare
+   Plan print text and page counts against the previous version. Check the README image against the
+   independently reviewed pages, and, where Pandoc is
    installed, run `node tools/blocks-vs-pandoc.js 5000` — it must report `0 differ`. Without Pandoc, say
    in `TESTING.md` that the comparison was not rerun.
 

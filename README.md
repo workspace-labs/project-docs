@@ -17,7 +17,7 @@ the look, and scripts for the meeting, Plan, reader and printable document pages
 to write or read the documents or to open the pages. Generating these pages uses Node.js 18 or newer.
 The Markdown files remain usable on their own.
 
-**Version 0.26.2** · 729 tests (4 symlink checks separated in this version) · scope and platform results are recorded in [how it was tested](TESTING.md).
+**Version 0.27.0** · 747 tests · scope and platform results are recorded in [how it was tested](TESTING.md).
 
 ---
 
@@ -39,7 +39,7 @@ In your project:
 | `docs/handover.md` | **Handover**: what is handed over (and who owns the code), who receives it, how it is announced, the first weeks after go-live, who runs it and who pays for it from then on, the agreed maintenance rule, how it is retired | for a handover, or when needed for a solo owner's requested maintenance record |
 | `docs/handover.html` | **Printable Handover** in English or right-to-left Arabic | after Handover approval |
 | `docs/plan.md` | **The plan**: small steps you can see work, each with its check | always |
-| `docs/plan.html` | **The plan page**: the plan as a board (Done · Waiting for your check · Next · Waiting for a decision) with "You are here"; every card opens to its plan, what was built and your decisions. Kept current after every step, opened when you ask "where are we?", and it works on a phone | always, made by a script (needs Node.js) |
+| `docs/plan.html` and `docs/where-i-am.html` | **The plan and Where I am**. For English plans, open the map to follow dependencies and their reasons and read each step’s full record. Open Where I am to see the current part, document states and what is waiting for you. Arabic plans keep their original board. The pages work offline on a phone. | always, made by a script (needs Node.js) |
 | `docs/maintenance.md` | **Maintenance record** with the next light and full visit dates, the results reported by whoever ran the checks, and client requests | at handover or the first maintenance request, with an approved Handover |
 
 For a new client project, give the name and idea if you have them. The skill writes them into the

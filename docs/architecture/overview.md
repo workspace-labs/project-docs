@@ -24,7 +24,7 @@ skills/project-docs/               the installed skill: copied or zipped exactly
   references/engineering-handoff.md   optional approved-input summary for a separate builder
   assets/preview/                  the look preview page: preview.html, render.js, check.js,
                                    preview.css, fonts/
-  scripts/                         plan-page.js uses markdown-blocks.js to make docs/plan.html;
+  scripts/                         plan-page.js uses markdown-blocks.js to make docs/plan.html and, for English plans, docs/where-i-am.html;
                                    meeting-page.js makes docs/meeting-form.html from docs/meeting-form.md
   examples/                        cedar-clinic, cedar-clinic-ar, study-timer, notes-digest
 tests/                             node --test: documents, preview, plan page, Markdown blocks, font ranges, line
@@ -44,7 +44,7 @@ media/                             the README picture
                         ├──copies──▶ assets/preview/ → project docs/design-preview/
                         │            and writes only looks.js there
                         │
-                        ├──runs────▶ scripts/plan-page.js docs/plan.md → project docs/plan.html
+                        ├──runs────▶ scripts/plan-page.js docs/plan.md → project docs/plan.html, plus docs/where-i-am.html for English
                         │            (markdown-blocks.js → the plan → one page; refuses what it would guess)
                         │
                         ├──runs────▶ scripts/meeting-page.js docs/meeting-form.md → project docs/meeting-form.html

@@ -9,7 +9,8 @@ const { execFileSync } = require('node:child_process');
 
 const SKILL = path.join(__dirname, '..', 'skills', 'project-docs');
 const SCRIPT = path.join(SKILL, 'scripts', 'plan-page.js');
-const { parse, render } = require(SCRIPT);
+const { parse, render, parseAsWritten } = require(SCRIPT);
+const { readDocuments } = require(path.join(SKILL, 'scripts', 'plan-writing'));
 const EXAMPLES = ['cedar-clinic', 'cedar-clinic-ar', 'study-timer', 'notes-digest'];
 const md = (folder) => fs.readFileSync(path.join(SKILL, 'examples', folder, 'docs', 'plan.md'), 'utf8');
 const pageOf = (folder) => path.join(SKILL, 'examples', folder, 'docs', 'plan.html');
@@ -18,15 +19,36 @@ const NBSP = String.fromCharCode(160); // a non-breaking space: it looks like a 
 const STEP = (n, status, extra = '') => `### Step ${n}: Step ${n}\n- **Covers:** M1\n- **How we know it works:** try ${n}.\n${extra}- **Status:** ${status}\n`;
 const PLAN = (...steps) => `# Plan: Test\n> v1 · Draft\n\n## Steps\n\n${steps.join('\n')}`;
 
+test('the English Plan template produces a drawn dependency between its sample steps', () => {
+  const reference = fs.readFileSync(path.join(SKILL, 'references', 'plan.md'), 'utf8').replace(/\r\n/g, '\n');
+  const document = reference.split('\n## The document\n')[1];
+  const template = /^\x60{3}markdown\n([\s\S]*?)^\x60{3}$/m.exec(document)?.[1];
+  assert.ok(template, 'the English Plan template is present');
+  const filled = template
+    .replace('<Project name>', 'Notes')
+    .replace('<something you can see work>', 'Save a note')
+    .replace('<something that needs the first step>', 'Find a saved note')
+    .replaceAll('<part name>', 'Build')
+    .replaceAll('<where the work happens>', 'Frontend')
+    .replace('<why it is needed>', 'search needs a saved note')
+    .replaceAll('<M1, M4 / TRD: …>', 'M1')
+    .replaceAll('<a check the person can try>', 'Try it with a sample note.');
+  const html = render(parse(filled));
+  assert.ok(!html.includes('The links between steps are not written in this plan yet.'),
+    'the filled template does not show the missing links notice');
+  assert.ok(/class="wire edge-1 edge-2 wire-lane"[^>]*><span class="wire-reason">search needs a saved note<\/span><i/.test(html),
+    'the map draws the line from step 1 to step 2 with its reason');
+});
+
 for (const folder of EXAMPLES) {
-  test(`(${folder}) the plan page reads every step with one of the four states`, () => {
+  test(`(${folder}) the plan page reads every step with one of the five states`, () => {
     const text = md(folder).replace(/\r\n/g, '\n');
     const plan = parse(text);
     const headings = text.split('\n').filter((l) => l.startsWith('### ')).length;
     assert.strictEqual(plan.steps.length, headings);
     assert.deepStrictEqual(plan.steps.map((s) => s.n), plan.steps.map((_, i) => i + 1), 'steps in order');
     for (const s of plan.steps) {
-      assert.ok(['done', 'check', 'todo', 'blocked'].includes(s.state), `step ${s.n}`);
+      assert.ok(['done', 'check', 'todo', 'blocked', 'work'].includes(s.state), `step ${s.n}`);
       assert.ok(s.check.length > 0, `step ${s.n} has its check`);
       if (s.state === 'blocked') assert.ok(s.when.length > 0, `step ${s.n} names what it waits for`);
       if (s.state === 'done') assert.match(s.when, /^\d{4}-\d{2}-\d{2}$/, `step ${s.n} has its check date`);
@@ -35,7 +57,9 @@ for (const folder of EXAMPLES) {
 
   test(`(${folder}) the example's plan.html is up to date with its plan.md`, () => {
     assert.ok(fs.existsSync(pageOf(folder)), 'run: node scripts/plan-page.js examples/<folder>/docs/plan.md');
-    assert.strictEqual(fs.readFileSync(pageOf(folder), 'utf8'), render(parse(md(folder))), 'regenerate the page');
+    const plan = parse(md(folder));
+    const documents = plan.lang === 'en' ? readDocuments(path.dirname(pageOf(folder))) : [];
+    assert.strictEqual(fs.readFileSync(pageOf(folder), 'utf8'), render(plan, documents), 'regenerate the page');
   });
 }
 
@@ -53,31 +77,37 @@ test('the clinic examples show the new lines: a Built line on every built step, 
 test('the page works without JavaScript and loads nothing from the network', () => {
   for (const folder of EXAMPLES) {
     const page = fs.readFileSync(pageOf(folder), 'utf8');
-    const n = parse(md(folder)).steps.length;
+    const { lang, steps } = parse(md(folder));
+    const board = lang === 'ar' ? '.pops' : '.paper-wrap';
+    const n = steps.length;
     assert.ok(!/(src|href)\s*=\s*["']?(https?:)?\/\//i.test(page), `(${folder}) no outside file`);
     assert.ok(!/@import|url\(\s*["']?https?:/i.test(page), `(${folder}) no outside style or font`);
     assert.ok(!/<script[^>]+src=/i.test(page), `(${folder}) no script file`);
     for (let i = 1; i <= n; i++) {
       assert.ok(page.includes(`id="r${i}"`) && page.includes(`id="p${i}"`), `(${folder}) step ${i} has its switch and its popup`);
-      assert.ok(page.includes(`#r${i}:checked~.pops #p${i}`), `(${folder}) step ${i} opens with CSS alone`);
+      assert.ok(page.includes(`#r${i}:checked~${board} #p${i}`), `(${folder}) step ${i} opens with CSS alone`);
       assert.ok(page.includes(`<label class="card s-`) && page.includes(`for="r${i}"`), `(${folder}) a card opens step ${i}`);
     }
     assert.ok(page.includes('id="r0" checked'), `(${folder}) every popup is closed at first`);
-    assert.strictEqual((page.match(/for="r0"/g) || []).length, 2 * n, `(${folder}) each popup has a close button and a background that close it`);
+    const openOnScreen = page.split('<div class="wrap paper-print">')[0];
+    assert.strictEqual((openOnScreen.match(/for="r0"/g) || []).length, lang === 'ar' ? 2 * n : n,
+      `(${folder}) each record has its original return controls`);
   }
 });
 
-test('the four columns and the "You are here" bar follow the statuses', () => {
+test('the map cards follow plan order and show statuses and “You are here”', () => {
   const html = render(parse(PLAN(STEP(1, '✅ checked 2026-01-02'), STEP(2, '◐ waiting for your check (ran: tried it, 2026-01-03)'),
     STEP(3, 'not started'), STEP(4, '⛔ waits for TBD: the host'))));
-  const col = (k) => html.split(`<section class="col s-${k}">`)[1].split('</section>')[0];
-  assert.match(col('done'), /Step 1</); assert.match(col('check'), /Step 2</);
-  assert.match(col('todo'), /Step 3</); assert.match(col('blocked'), /Step 4</);
-  assert.match(col('blocked'), /Needs: the host/);
-  assert.match(html, /<label class="here" for="r2"/, 'here = the first step not checked');
+  for (const [i, state] of ['done', 'check', 'todo', 'blocked'].entries()) {
+    assert.ok(html.includes(`class="card s-${state}" data-card="${i + 1}"`));
+    if (i) assert.ok(html.indexOf(`data-card="${i}"`) < html.indexOf(`data-card="${i + 1}"`));
+  }
+  assert.match(popupOf(html, 4), /Waiting for you to decide: the host/);
+  assert.match(cardOf(html, 2), /You are here/, 'here = the first step not checked');
   assert.match(html, /Check the builder ran: tried it, 2026-01-03/);
   const allDone = render(parse(PLAN(STEP(1, '✅ checked 2026-01-02'))));
   assert.match(allDone, /all steps checked/);
+  assert.doesNotMatch(allDone, /<span class="tape">/);
 });
 
 test('plan text is shown as text, never run as page code', () => {
@@ -101,7 +131,7 @@ test('a quoted dropped requirement prints struck through with its dated change',
     '  - Changed 2026-12-11: retired before implementation.\n'))
     .replace('try 1.', '~~**M2.** Retire the `~~old~~` control~~')));
   const struck = '<s><strong>M2.</strong> Retire the <code>~~old~~</code> control</s>';
-  assert.ok(cardOf(html, 1).includes(struck), 'the card preview displays the quoted requirement');
+  assert.ok(html.split('class="now-panel"')[1].includes(struck), 'the Now panel displays the quoted requirement');
   assert.ok(popupOf(html, 1).includes(struck), 'the printed step displays the quoted requirement');
   assert.match(popupOf(html, 1), /<time>Changed 2026-12-11 .*<p>retired before implementation<\/p>/);
   assert.match(html, /<b>0<small>\/ 1<\/small>/, 'the page counts the one plan step');
@@ -138,7 +168,7 @@ test('the Plan reference tells when to make, refresh and open the page, and the 
 });
 
 // Review round 1 (0.8.0): F01–F05.
-const popupOf = (html, n) => html.split(`id="p${n}"`)[1].split('<div class="pop ')[0];
+const popupOf = (html, n) => html.split(new RegExp(`id="(?:print-)?p${n}"`)).at(-1).split('<div class="pop ')[0];
 const cardOf = (html, n) => html.split(`<label class="card`).slice(1).find((c) => c.includes(`for="r${n}"`)).split('</label>')[0];
 
 test('F01: a changed check shows what it is now, with the first wording kept as history', () => {
@@ -151,7 +181,7 @@ test('F01: a changed check shows what it is now, with the first wording kept as 
     assert.ok(step5.includes(first) && step5.includes('class="old"'), `(${folder}) the first wording is marked as history`);
     assert.ok(step5.includes('class="chg"') && step5.includes('2026-11-11'), `(${folder}) the change and its date are shown`);
     assert.ok(step5.includes(now), `(${folder}) what the check is now is shown: ${now}`);
-    assert.ok(cardOf(html, 5).includes(chip), `(${folder}) the card says its check changed`);
+    assert.equal(cardOf(html, 5).includes(chip), folder.endsWith('-ar'), `(${folder}) card shows the badge only on the original board`);
     assert.ok(!popupOf(html, 1).includes('class="chg"'), `(${folder}) an unchanged step shows no change`);
   }
 });
@@ -181,12 +211,11 @@ test('F04: "Nothing built yet" only for unbuilt steps; a built step without its 
 test('F02 and F05: keyboard focus stays in the open card; the phone layout keeps the counts inside the screen', () => {
   const html = render(parse(PLAN(STEP(1, 'not started'))));
   const js = html.split('<script>')[1];
-  for (const part of ["querySelector('.x').focus()", 'opener.focus()', "e.key==='Tab'", 'e.shiftKey', "matches('.card,.here')"]) {
+  for (const part of ["querySelector('.x').focus()", 'opener.focus()', "e.key==='Tab'", 'e.shiftKey', "if(!cur())opener=l"]) {
     assert.ok(js.includes(part), `keyboard script: ${part}`);
   }
-  const phone = html.split('@media (max-width:600px){')[1].split('@media')[0];
-  assert.ok(phone.includes('.counts{grid-template-columns:1fr') && phone.includes('.counts span{white-space:normal}'), 'counts wrap on a phone');
-  assert.ok(html.includes('header{grid-template-columns:minmax(0,1fr)}'), 'the header may shrink below its content');
+  assert.match(html, /max-width:490px[\s\S]*?grid-template-columns:minmax\(0,1fr\)/, 'map cards collapse to one flexible column');
+  assert.match(html, /\.paper-head \{ display:flex; flex-wrap:wrap/, 'the header wraps on a phone');
 });
 
 // Review round 2 (0.8.0): F01, F03, F05 and F08 again.
@@ -224,11 +253,11 @@ test('F03 (round 2): only the Steps section counts, and every current status has
 
 test('F05 and F08 (round 2): the board is locked behind an open card, and the card body is reachable and scrollable by keyboard', () => {
   const html = render(parse(PLAN(STEP(1, 'not started'))));
-  assert.ok(html.includes('html:has(.r:not(#r0):checked),html:has(.r:not(#r0):checked) body{overflow:hidden}'), 'scroll lock while a card is open, without JavaScript');
+  assert.ok(html.includes('#r0:checked~#sheet-1:checked~.paper-wrap #board-1{display:block}'), 'the map is hidden while a record is open, without JavaScript');
   assert.ok(html.includes('@media print{html,body{overflow:visible!important}'), 'printing is never clipped by the lock');
-  assert.ok(popupOf(html, 1).includes('class="d-body" tabindex="0" role="region"'), 'the card body takes focus');
+  assert.match(html, /class="record-paper d-body s-todo" tabindex="0"/, 'the record body takes focus');
   const js = html.split('<script>')[1];
-  for (const part of ['querySelectorAll(\'[tabindex="0"]\')', 'PageDown', 'End:1e9', 'b.scrollBy(0,by)']) assert.ok(js.includes(part), `keyboard script: ${part}`);
+  for (const part of ['querySelectorAll(\'[tabindex="0"]\')', 'PageDown', 'End:1e9', 'window.scrollBy(0,by)']) assert.ok(js.includes(part), `keyboard script: ${part}`);
 });
 
 // Review round 3 (0.8.0): F01 and F03 again.
@@ -319,7 +348,7 @@ test('F01 (round 5): a settled wait is the whole move to "not started"; crossed 
     const html = render(parse(plan));
     assert.strictEqual(parse(plan).steps[0].changes[0].kind, 'check', 'a check that once mentioned waiting is still a check change');
     assert.ok(popupOf(html, 1).includes('class="chg"') && !popupOf(html, 1).includes('class="ch"'), 'shown under The plan, not in Your decisions');
-    assert.ok(cardOf(html, 1).includes('Check changed') || cardOf(html, 1).includes('تغيّر الفحص'), 'the card says the check changed');
+    assert.match(popupOf(html, 1), /class="old"/, 'the record marks the prior check');
   }
   assert.strictEqual(parse(PLAN(STEP(1, 'not started', '  - Changed 2026-01-05: waited for the host → not started, because the TRD settled it.\n'))).steps[0].changes[0].kind, 'status', 'a real settled wait');
   for (const [plan, what] of [
@@ -733,4 +762,249 @@ test('the printed plan lets step cards and long parts run on across pages, title
   assert.match(print, /\.top\.plan-start\{break-inside:auto;orphans:3/, 'the two heading lines share the first line of a check');
   assert.match(print, /\.plan-start:has\(>\.first-written\)\{orphans:4\}/, 'the history caption leaves room for the actual check');
   assert.ok(fs.readFileSync(pageOf('cedar-clinic'), 'utf8').includes('<div class="top"><h4>'), 'each part title is printed with its first block');
+});
+
+test('Arabic keeps its four-state board and leaves an existing overview alone', t => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'plan-page-ar-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const input = path.join(dir, 'plan.md');
+  const output = path.join(dir, 'plan.html');
+  const overview = path.join(dir, 'where-i-am.html');
+  const source = md('cedar-clinic-ar');
+  fs.writeFileSync(input, source);
+  execFileSync(process.execPath, [SCRIPT, input]);
+  assert.deepEqual(fs.readFileSync(output), fs.readFileSync(pageOf('cedar-clinic-ar')));
+  assert.ok(!fs.existsSync(overview));
+  fs.writeFileSync(overview, 'existing overview');
+  execFileSync(process.execPath, [SCRIPT, input]);
+  assert.equal(fs.readFileSync(overview, 'utf8'), 'existing overview');
+  const ordinary = AR('');
+  assert.deepEqual(parse(AR('- **الجزء:** البناء\n- **المكان:** الواجهة\n- **تحتاج:** لا شيء\n')), parse(ordinary));
+  assert.throws(() => parse(AR('', '▶ الوكيل يعمل (منذ 2026-12-17 14:20، آخر تحديث 2026-12-17 14:35)')),
+    { message: 'الخطوة 1: أ: the الحالة must be exactly one of: «لم تبدأ»، «⛔ تنتظر ما لم يُحسم: <ما هو>»، «◐ بانتظار فحصك (نُفّذ: <ما نُفّذ>، <التاريخ>)»، «✅ فُحصت <التاريخ>»' });
+});
+
+test('new fields parse in English and unsafe or ambiguous dependency forms name the step', () => {
+  const good = PLAN(STEP(1, 'not started', '- **Part:** Build\n- **Needs:** nothing\n'),
+    STEP(2, '▶ agent working (since 2026-12-17 14:20, updated 2026-12-17 14:35)',
+      '- **Part:** Build\n- **Where:** Frontend\n- **Needs:** Step 1 (ready (checked); try it)\n'));
+  for (const read of [parse, parseAsWritten]) {
+    const { steps } = read(good);
+    assert.equal(steps[1].state, 'work');
+    assert.equal(steps[1].work.moment, +new Date(2026, 11, 17, 14, 35));
+    assert.equal(steps[1].area, 'Frontend');
+    assert.deepEqual(steps[1].needs, [{ step: 1, reason: 'ready (checked); try it' }]);
+    assert.deepEqual(steps[0].needs, []);
+  }
+  for (const bad of ['Step 1', 'Step 1 ( )', 'Step 1 (ok); Step 1 (again)', 'Step 2 (self)', 'Step 3 (later)',
+    'Step 99 (unknown)', 'Step 1 (first) (second)', 'Step 1 (first) / Step 1 (second)', 'nothing;']) {
+    assert.throws(() => parse(good.replace('Step 1 (ready (checked); try it)', bad)), /Step 2: Step 2: invalid dependency/);
+  }
+  for (const bad of ['2026-02-30 14:35', '2026-12-17 25:35', '2026-12-17 14:19', '2026-12-17 14:60']) {
+    assert.throws(() => parse(good.replace('2026-12-17 14:35', bad)), /Step 2: Step 2: working status/);
+  }
+  assert.throws(() => parse(good.replace('not started', '▶ agent working (since 2026-12-17 14:20, updated 2026-12-17 14:35)')),
+    /Step 2: Step 2: only one/);
+  assert.throws(() => parse(good.replace('- **Part:** Build\n', '')), /Step 1: Step 1: missing part/);
+  assert.throws(() => parse(good + '\n' + STEP(3, 'not started', '- **Part:** Test\n') + '\n' + STEP(4, 'not started', '- **Part:** Build\n')),
+    /Step 4: Step 4: steps in the same part/);
+  assert.match(cardOf(render(parse(good)), 2), /You are here/);
+});
+
+test('map draws only the links that add information and keeps every written need in the record', () => {
+  const html = render(parse(PLAN(STEP(1, '✅ checked 2026-12-17', '- **Needs:** nothing\n'),
+    STEP(2, 'not started', '- **Needs:** Step 1 (upstream output)\n'),
+    STEP(3, 'not started', '- **Needs:** Step 1 (redundant output); Step 2 (direct output)\n'),
+    STEP(4, 'not started'))));
+  assert.match(html, /class="wire-reason">direct output</);
+  assert.doesNotMatch(html, /class="wire-reason">redundant output</);
+  assert.doesNotMatch(cardOf(html, 3), /direct output/);
+  assert.match(html.split('id="p3"')[1].split('</section>')[0], /redundant output/);
+  assert.match(html, /Needs not written/);
+  const old = render(parse(PLAN(STEP(1, 'not started'), STEP(2, 'not started'))));
+  assert.match(old, /The links between steps are not written in this plan yet/);
+  assert.doesNotMatch(old, /class="wire /);
+});
+
+test('CLI writes deterministic pairs, refuses a foreign or linked overview before writing, and keeps explicit output single', t => {
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'plan-pair-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true }));
+  const src = path.join(tmp, 'plan.md'), plan = path.join(tmp, 'plan.html'), overview = path.join(tmp, 'where-i-am.html');
+  const explicit = path.join(tmp, 'single.html'), foreign = path.join(tmp, 'foreign.html');
+  const evil = '<script>alert(1)</script>';
+  fs.writeFileSync(src, PLAN(
+    STEP(1, 'not started', `- **Part:** ${evil}\n- **Where:** ${evil}\n- **Needs:** nothing\n`),
+    STEP(2, 'not started', `- **Part:** ${evil}\n- **Needs:** Step 1 (${evil})\n`).replace('Step 2: Step 2', `Step 2: ${evil}`)));
+  fs.writeFileSync(path.join(tmp, 'prd.md'), `# PRD: Test\n> v1 · Approved 2026-12-17 by ${evil}\n`);
+  fs.writeFileSync(path.join(tmp, 'it.md'), '# IT: Test\n> Unreadable stamp\n');
+  const run = (...args) => execFileSync(process.execPath, [SCRIPT, src, ...args], { stdio: 'pipe' });
+  run(explicit);
+  assert.ok(fs.existsSync(explicit));
+  assert.ok(!fs.existsSync(overview) && !fs.existsSync(plan));
+  run();
+  const pair = [plan, overview].map(file => fs.readFileSync(file, 'utf8'));
+  for (const html of pair) {
+    assert.doesNotMatch(html, /<script>alert/);
+    assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+    assert.match(html, /State not readable/);
+  }
+  run();
+  assert.deepEqual([plan, overview].map(file => fs.readFileSync(file, 'utf8')), pair);
+  fs.writeFileSync(overview, 'hand made');
+  assert.throws(() => run(), /not generated by project-docs/);
+  assert.equal(fs.readFileSync(overview, 'utf8'), 'hand made');
+  assert.equal(fs.readFileSync(plan, 'utf8'), pair[0]);
+  fs.writeFileSync(foreign, pair[1]);
+  fs.unlinkSync(overview);
+  try { fs.symlinkSync(foreign, overview); } catch (error) {
+    if (['EACCES','EPERM','ENOTSUP'].includes(error.code)) return t.diagnostic(`symlink could not be created: ${error.code}`);
+    throw error;
+  }
+  assert.throws(() => run(), /not a single regular file/);
+  assert.ok(fs.lstatSync(overview).isSymbolicLink());
+  assert.equal(fs.readFileSync(foreign, 'utf8'), pair[1]);
+  assert.equal(fs.readFileSync(plan, 'utf8'), pair[0]);
+});
+
+test('a 42-step chain splits at four columns, with each step available without scripts', () => {
+  const steps = Array.from({ length: 42 }, (_, i) => {
+    const n = i + 1;
+    const state = n === 27 ? '▶ agent working (since 2026-12-17 14:20, updated 2026-12-17 14:35)' : 'not started';
+    const needs = n === 1 ? 'nothing' : `Step ${n - 1} (the previous output is used here)`;
+    return STEP(n, state, `- **Part:** Build\n- **Needs:** ${needs}\n`);
+  });
+  const html = render(parse(PLAN(...steps)));
+  const sheets = html.split('class="board-sheet"').slice(1).map(part => part.split('</section>')[0]);
+  assert.deepEqual(sheets.map(part => (part.match(/data-card="\d+" for=/g) || []).length), [4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3]);
+  assert.match(html, /id="sheet-7" checked/);
+  assert.match(sheets[1], /class="from-elsewhere"><li><label class="record-link" for="r4"/);
+  assert.match(cardOf(html, 27), /You are here/);
+  for (let i = 1; i <= 42; i++) assert.match(html, new RegExp(`#r${i}:checked~\\.paper-wrap #p${i}`));
+  const thirteen = render(parse(PLAN(...steps.slice(0, 13))));
+  assert.deepEqual(thirteen.split('class="board-sheet"').slice(1).map(part => (part.match(/data-card="\d+" for=/g) || []).length), [4, 4, 3, 2]);
+});
+
+test('the live clock stops at expiry, leaves future work still, and restores state on refresh', () => {
+  const { live } = require(path.join(SKILL, 'scripts', 'plan-live'));
+  const { runInNewContext } = require('node:vm');
+  function clock(age) {
+    let now = 2_000_000 + age, moving, saved, reloaded = false;
+    const note = { hidden: true };
+    const timers = [];
+    const context = {
+      Date: { now: () => now },
+      document: {
+        documentElement: { classList: { toggle: (_, enabled) => { moving = enabled; } } },
+        querySelectorAll: () => [note],
+        querySelector: selector => selector === '.r:checked' ? { id: 'r3' }
+          : selector === '.paper-toggle:checked' ? { id: 'sheet-2' } : { scrollTop: 240 },
+      },
+      window: { scrollY: 480 },
+      history: { replaceState: state => { saved = state.planPosition; } },
+      location: { reload: () => { reloaded = true; } },
+      setTimeout: (fn, delay) => timers.push({ fn, delay }),
+    };
+    runInNewContext(`(${live})(2000000)`, context);
+    return {
+      state: () => [moving, note.hidden],
+      advance: ms => { now += ms; timers.shift().fn(); },
+      refresh: () => { [...timers].reverse().find(timer => timer.delay === 30000).fn(); },
+      saved: () => ({ ...saved }),
+      reloaded: () => reloaded,
+    };
+  }
+  const minute = 60_000;
+  assert.deepEqual(clock(minute).state(), [true, true]);
+  assert.deepEqual(clock(31 * minute).state(), [false, false]);
+  assert.deepEqual(clock(-minute).state(), [false, true]);
+  const expiring = clock(30 * minute - 1000);
+  expiring.advance(1000);
+  assert.deepEqual(expiring.state(), [false, false]);
+  expiring.refresh();
+  assert.deepEqual(expiring.saved(), { record: 'r3', sheet: 'sheet-2', pageY: 480 });
+  assert.ok(expiring.reloaded());
+  assert.doesNotMatch(render(parse(PLAN(STEP(1, 'not started')))), /location\.reload/);
+});
+
+test('F1: English Cedar dependency columns fit on one sheet', () => {
+  const { model } = require(path.join(SKILL, 'scripts', 'plan-model'));
+  const { words } = require(path.join(SKILL, 'scripts', 'plan-screen-words'));
+  const { wireGrid } = require(path.join(SKILL, 'scripts', 'plan-wires'));
+  const plan = parse(md('cedar-clinic'));
+  const parts = model(plan, [], words[plan.lang]).parts;
+  assert.equal(parts[0].sheets.length, 1);
+  const { cells } = parts[0].sheets[0].positions;
+  const columns = Array.from({length: 4}, (_, col) => [...cells]
+    .filter(([, p]) => p.col === col).sort((a, b) => a[1].row - b[1].row).map(([n]) => n));
+  assert.deepEqual(columns, [[1], [2, 5, 7], [3, 6], [4, 9, 8]]);
+  for (const { sheets } of parts) for (const sheet of sheets) {
+    const { cols, cells, wires, heights } = wireGrid(sheet);
+    assert.ok(cols <= 4 && [...cells.values()].every(p => p.row < 3));
+    const ports = new Map();
+    for (const wire of wires) {
+      const { source, target, to, port, room } = wire;
+      assert.ok(source.col < target.col);
+      assert.ok([...cells.values()].every(p => !(p.col > source.col && p.col < target.col && p.row === source.row)));
+      assert.ok(port - (ports.get(to) || 0) >= room);
+      assert.ok(heights.get(to) > port);
+      ports.set(to, port);
+    }
+  }
+});
+
+test('F1: long reasons at a shared destination get separate entry heights', () => {
+  const { layout } = require(path.join(SKILL, 'scripts', 'plan-layout'));
+  const { wireGrid } = require(path.join(SKILL, 'scripts', 'plan-wires'));
+  const reason = 'A long reason that must still fit clearly along its drawn line.';
+  const steps = [1, 2, 3, 4].map(n => ({ n, needs: n === 4 ? [1, 2, 3].map(step => ({ step, reason })) : [] }));
+  const { wires, heights } = wireGrid({ positions: layout(steps, s => s.needs) });
+  assert.equal(wires.length, 3);
+  assert.equal(new Set(wires.map(w => w.turn)).size, 3);
+  for (let i = 1; i < wires.length; i++) assert.ok(wires[i].port - wires[i - 1].port >= wires[i].room);
+  assert.ok(heights.get(4) > wires.at(-1).port);
+});
+
+function inOrder(fragment, ...items) {
+  let position = 0;
+  for (const item of items) {
+    const at = fragment.indexOf(item, position);
+    assert.ok(at >= 0, `missing or out of order: ${item}`);
+    position = at + item.length;
+  }
+}
+
+for (const [example, text] of [
+  ['cedar-clinic', ['Documents', 'See the wireframe', 'Check step 3', 'Blocked', 'Now: step 3', 'Open its full record', 'How to check it', 'After it',
+    'Needs', 'Requirement', 'Where', 'Blocked by', 'What was built', 'Test result', 'Changes and why', 'Unblocks', 'The whole project', 'Inside Build', 'Open it and say if it is right.']],
+
+]) {
+  test(`(${example}) F2–F7 and F11: approved screen content and order`, () => {
+    const html = fs.readFileSync(pageOf(example), 'utf8');
+    const overview = fs.readFileSync(path.join(path.dirname(pageOf(example)), 'where-i-am.html'), 'utf8');
+    const [documents, wireframe, check, blocked, now, open, how, after, needs, requirement, where,
+      wait, built, result, changes, unblocks, whole, inside, prompt] = text;
+    inOrder(html.split('<header class="paper-head">')[1].split('</header>')[0], '<h1>', wireframe, '<nav', documents);
+    const build = html.split('id="board-2">')[1].split('</section>')[0];
+    inOrder(build, 'class="note-paper"', check, 'class="paper-map"', 'class="now-panel"', now, open, how, after);
+    assert.match(cardOf(html, 5), /<strong><bdi>5\.<\/bdi>/);
+    assert.ok(cardOf(html, 5).includes(blocked));
+    assert.doesNotMatch(cardOf(html, 5), /⛔| · /);
+    const record = html.split('id="p5"')[1].split('</section>')[0];
+    inOrder(record, needs, 'class="record-paper', requirement, where, wait, built, how, result, changes, unblocks);
+    assert.doesNotMatch(record, /class="ico"| · /);
+    inOrder(overview.split('<body>')[1], '<h1>', 'class="note-paper"', whole, documents, inside, 'class="where-row"', prompt);
+  });
+}
+
+test('F7–F9: distinguish an actual successor, a written dead end, and an old plan’s number order', () => {
+  const panel = html => html.split('class="now-panel"')[1].split('</section>')[0];
+  const first = STEP(1, 'not started');
+  const second = STEP(2, 'not started', '- **Needs:** nothing\n');
+  assert.match(panel(render(parse(PLAN(first, second)))), /Nothing waits for this step\./);
+  assert.doesNotMatch(panel(render(parse(PLAN(first, second)))), /for="r2"/);
+  assert.match(panel(render(parse(PLAN(first, STEP(2, 'not started'))))), /Next in the plan[\s\S]*for="r2"/);
+  assert.match(panel(render(parse(PLAN(first, second.replace('nothing', 'Step 1 (start is ready)'))))), /After it[\s\S]*for="r2"/);
+  assert.match(panel(render(parse(PLAN(STEP(1, '✅ checked 2026-12-17'))))), /Last one checked here: step 1/);
+  const chain = Array.from({length: 8}, (_, i) => STEP(i + 1, 'not started', i ? `- **Needs:** Step ${i} (ready)\n` : ''));
+  assert.match(render(parse(PLAN(...chain))), /Steps 1 to 4, you are here<span class="marks">/);
 });

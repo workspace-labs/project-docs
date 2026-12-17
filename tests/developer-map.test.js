@@ -14,6 +14,7 @@ const scripts = path.join(skill, 'scripts');
 const examples = path.join(skill, 'examples');
 const { generate } = require(path.join(scripts, 'developer-map'));
 const { readProject, render: renderReader } = require(path.join(scripts, 'read-page'));
+const { readDocuments } = require('../skills/project-docs/scripts/plan-writing');
 const planPage = require(path.join(scripts, 'plan-page'));
 const meetingPage = require(path.join(scripts, 'meeting-page'));
 const approved = 'v1 · Approved 2026-11-24';
@@ -322,8 +323,9 @@ test('the four included Developer Maps match fresh generation', t => {
 });
 
 test('all existing example readers, Plan boards, and the meeting form keep their baseline bytes', () => {
-  // Reader fingerprints date to 0.19.5. The 0.20.1 form has one print-rule change. Round 4 updates
-  // only the four Plan hashes: the print headings now share a box with the first content or decision.
+  // Reader fingerprints date to 0.19.5. The 0.20.1 form has one print-rule change. 0.27.0 updates
+  // the three English Plan hashes for the new screens and stamps. Study Timer's reader mirrors its updated
+  // agent block. The other reader hashes and the meeting form stay at baseline.
   const baseline = {
     'cedar-clinic-ar': {
       read: '05f157940044a92af491a57a7832873027483ea0d9aed4a874d926c95b31398a',
@@ -331,21 +333,22 @@ test('all existing example readers, Plan boards, and the meeting form keep their
     },
     'cedar-clinic': {
       read: '92be74e86b69c17921947350da139e6225042a5a5d9a0809be0869724dcf62d7',
-      plan: 'd952d4c25b10d54b45b7fcc3a31882599967b4bb2ac36564b027aba9a24f9f59',
+      plan: 'd46480dc201db71cf78c1a9f5d26d6cd98627493ec2acd65048e50fddc9a1e8e',
       'meeting-form': 'b46a3ad96ef73f3fcd3206efdebb5db6c2454f8d172b80ea7b398c98ded9ad1b',
     },
     'notes-digest': {
       read: '884e44df5019d132f8a063f3d3139fa9f7b095d35ac76095d2e443be48b423db',
-      plan: '0264bfba295bd308da368ab1d0d1522b0b317352ce2b2e8f821afd608c81a0e1',
+      plan: '1ceed2817c82c783f5db3017952a2c693622cdf1041c3f96fccd6b2bf8be2124',
     },
     'study-timer': {
-      read: 'b2276b6d51af0ffea03a2696d1edcdc824d25882ec5c05236b517c9b19e4f3ba',
-      plan: 'a7e91a6d4453fc4626ad4577831c38b19affab7bced5debacec4cd8e8b6d6368',
+      read: '6c8c55bad52695e12b9b973fd1c541cf6345dd5854dad50467c9f8e23785a988',
+      plan: '80f669094c4f88f39a77accc26a30ec02ed174043c3357551f97aa3f3514ba32',
     },
   };
   for (const [name, hashes] of Object.entries(baseline)) {
     const dir = path.join(examples, name);
-    const pages = { read: renderReader(readProject(dir)), plan: planPage.render(planPage.parse(load(file(dir, 'plan.md')))) };
+    const plan = planPage.parse(load(file(dir, 'plan.md')));
+    const pages = { read: renderReader(readProject(dir)), plan: planPage.render(plan, plan.lang === 'en' ? readDocuments(path.join(dir, 'docs')) : []) };
     if (hashes['meeting-form']) pages['meeting-form'] = meetingPage.render(meetingPage.parse(load(file(dir, 'meeting-form.md'))));
     for (const [page, expected] of Object.entries(hashes)) {
       assert.equal(sha(load(file(dir, page + '.html'))), expected, name + '/' + page + ' on disk');

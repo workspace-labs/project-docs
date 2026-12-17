@@ -79,9 +79,9 @@ Load **only** the reference file for the document you are writing (its questions
 6. Go on to the next document in the order. If an answer here needs an **approved** earlier document to
    change (a new outside service, a new column), say which one, and change it there the normal way
    (`Changed` line, new version, approved again).
-7. **After the Plan is approved,** make and open `docs/plan.html`, ask once about a PDF, and offer the agent
-   instructions once (see [references/plan.md](references/plan.md)). Refresh the page after step changes
-   and open it for "where are we?" Then **close with a short summary:** the documents written, every open `TBD` with
+7. **Plan pages:** open `docs/plan.html` first for new Plan approval. For approved English plans, open `docs/where-i-am.html` first,
+   including for "where are we?" Arabic plans use the original `docs/plan.html` board. Refresh the generated pages after every step change. After Plan approval, ask once
+   about a PDF and offer the agent instructions once (see [references/plan.md](references/plan.md)). Then **close with a short summary:** the documents written, every open `TBD` with
    what will decide it (a `TBD` with a `Changed` line settling it underneath is closed, not open), and the
    first step to build. If a `TBD` blocks step 1, say so first. For a builder handoff, read
    [references/engineering-handoff.md](references/engineering-handoff.md); this skill still writes documents only.
@@ -168,6 +168,6 @@ After Plan approval, name step 2. If a skill in the chain is missing, say so and
 | `references/prd.md` … `references/plan.md`, including [`references/it.md`](references/it.md) · [`references/develop.md`](references/develop.md) | questions and exact headings for each document, plus the guide to developing a built project |
 | `references/meeting-form.md` | the client meeting form, its four stages and how its answers start the PRD |
 | `assets/preview/` | the Design preview page: shows 2 or 3 looks side by side, checks contrast, fonts inside |
-| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan board (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD, IT document and Handover. Run `doc-page.js docs/it.md --form` for the printable questions in `docs/it-form.html`. (Node.js, no packages) |
+| `scripts/plan-page.js` · `scripts/meeting-page.js` · `scripts/doc-page.js` | make the Plan page and, for English plans, Where I am (with `scripts/markdown-blocks.js`), the printable and editable meeting form, and the printable PRD, IT document and Handover. Run `doc-page.js docs/it.md --form` for the printable questions in `docs/it-form.html`. (Node.js, no packages) |
 | `scripts/read-page.js` · `scripts/developer-map.js` | make the Drawing Sheets (`docs/read.html`) and the A4 Developer Map (`docs/developer-map.html`), with Draft warnings on the map. The Plan’s agent rules fill `AGENTS.md` from approved documents, with permission. |
 | `examples/` | `cedar-clinic/`: a filled meeting form, its HTML page, eight documents and a maintenance record · `cedar-clinic-ar/`: the documents and record in Arabic · `study-timer/`: a small personal project · `notes-digest/`: a terminal tool with an AI part |

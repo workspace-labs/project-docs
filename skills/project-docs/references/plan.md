@@ -43,6 +43,8 @@ Gather first · How to make the steps · Delivery steps · The status of a step 
   written".
 - **Each step names what it covers:** the PRD lines (`M1, M4`), or the TRD rule (`TRD: Languages`).
 - **Each step has its check:** "How we know it works", a test the person can do themselves.
+- **For English plans, write what each step needs and why as you write the steps.** If a need is
+  unclear, ask the person. Never invent a dependency.
 - **Engineering work belongs in these same steps.** When an approved TRD, Data or Security rule needs
   implementation or verification, cite that rule in **Covers** and put the expected result/evidence in
   **How we know it works**. Use only checks the project needs; do not add a separate checklist document or
@@ -148,10 +150,14 @@ Exactly one of these, on the step's **Status** line:
 
 | Status | Means | Who sets it |
 |---|---|---|
-| `not started` | nothing done yet | the AI, when writing the plan |
+| `not started` | nothing done yet | the AI, when writing the plan or stopping work early with a reason recorded |
+| `▶ agent working (since 2026-12-17 14:20, updated 2026-12-17 14:35)` | the agent is working on it | the AI on start and at each real progress update |
 | `⛔ waits for TBD: <what>` | it needs a choice a document left open | the AI; back to `not started` only once nothing it needs is still open |
 | `◐ waiting for your check (ran: <what you ran>, <date>)` | built, and its check was run | the AI, **only after running the check**, in the same edit as the step's **Built** line |
 | `✅ checked <date>` | the person tried it and it works | **only the person**: the AI types it only when the person says it works |
+
+Only one step can be working. Use real local dates and 24-hour times. Keep the start time and update the
+second time at real progress, at or after the start. Run the page script on start, update, finish or early stop.
 
 **The builder never marks its own homework.** Never write `✅` because the code looks right or the tests
 pass. If the person says it does not work, set the step back to `not started` with one line saying why.
@@ -234,9 +240,12 @@ For a blocking `TBD`, name the choice and who decides it. Offer to settle it in 
 
 ## The plan page
 
-`docs/plan.md` is the truth. `docs/plan.html` shows it as a board the person can open at any time: four
-columns (Done · Waiting for your check · Next · Waiting for a decision), a **You are here** bar on the first
-step not yet checked, and every card opens to that step's plan, what was built and the person's decisions.
+`docs/plan.md` is the truth. The Part, Where and Needs lines, working status and two new-look pages are for English plans, while an Arabic plan keeps its board page. Open `docs/plan.html` first when a new plan is
+waiting for approval. For an approved English plan, open `docs/where-i-am.html` first. It shows the parts, the current part's
+steps, the documents' stamped states and what is waiting for the person. The full plan shows the
+dependencies and their reasons, and each card opens its entire record. The working step is marked
+**You are here**. When none is working, the first unchecked step is marked.
+
 The skill's script makes it; never write or edit the page by hand:
 
     node <this skill's folder>/scripts/plan-page.js docs/plan.md
@@ -245,8 +254,7 @@ It needs Node.js 18 or newer and nothing else: no packages, no network. If Node.
 cannot run a command (a chat in the browser), say so once and never install it; the plan stays in
 `docs/plan.md` and the page waits.
 
-- **After the Plan is approved, before anything is built:** make the page without asking and open it for
-  the person. Then ask once: "Do you want the plan as a PDF?" Yes → print the page to `docs/plan.pdf`
+- **After the Plan is approved, before anything is built:** refresh the generated pages and open Where I am for English or the board for Arabic. Then ask once: "Do you want the plan as a PDF?" Yes → print the page to `docs/plan.pdf`
   (with a browser you can drive, or tell the person: open the page, then Print, then Save as PDF). The PDF
   is a copy of that day: make it once, never refresh it. No → no PDF. Before handing the PDF over, look at
   all its pages side by side in one picture: no page more than a quarter empty except the first and the
@@ -254,10 +262,14 @@ cannot run a command (a chat in the browser), say so once and never install it; 
   ask how to go on.
 - **After every change to a step** (built, checked, waiting, settled, a new note): change `docs/plan.md`
   first, then run the script again.
-- **"Where are we?"**: run the script, open the page for the person, and answer in one line: the step you
+- **"Where are we?"**: run the script, open `docs/where-i-am.html` for English or `docs/plan.html` for Arabic, and answer in one line: the step you
   are on and its state.
-- The page is one file and holds only what the plan holds, so the person may share it. Its cards open
-  without JavaScript, which a phone's file preview turns off (an iPhone opening the file from a chat).
+- Each page is self-contained. The English plan's parts, sheets and records open without JavaScript,
+  including in an iPhone file preview. Its optional script also restores the reader's place after a
+  30-second refresh while an agent is working. The live line stays still after 30 minutes without an
+  update, for future update times, with scripts off, or when the reader has turned off motion.
+- With a second output path the command writes only the full plan. The default English run leaves both pages
+  alone if a destination is refused, including a hand-written or linked `where-i-am.html`.
 - The script reads the plan the way Markdown reads it: a step shown as an example inside a code block is not
   counted, and what it would have to guess (a code block left open, a text line with `---` under it, an HTML
   tag alone on a line) it refuses. When it refuses, it names the step, or the line of the file, to fix. Fix
@@ -269,6 +281,15 @@ cannot run a command (a chat in the browser), say so once and never install it; 
   <reason>.` Under another field, or when the transition is ambiguous, the page records the entry as
   written. Quote the old or new wording with “…” if it contains an arrow or the word "because". The script
   looks for the entry's arrow and reason outside those quotes.
+
+Write these lines with the plan, before asking for approval:
+
+- `- **Part:** Build` groups steps under a name chosen for the project. Write a part on every step if
+  you use parts. Keep the steps of each part together.
+- `- **Where:** Frontend and backend` says where the work happens.
+- `- **Needs:** Step 1 (booking works); Step 3 (the list is ready)` names distinct earlier steps and
+  why each is needed. Write `- **Needs:** nothing` if it needs none. Use the actual dependencies,
+  rather than linking steps just because one comes after the other. Older plans may omit these fields.
 
 Two lines are added to a step while the work goes on, never when the plan is written. Both go after **How
 we know it works** and its history lines, before **Target** and **Status**:
@@ -311,7 +332,7 @@ From `docs/plan.md` and the documents it names.
 2. Read only what that step needs: docs/prd.md for what to build, docs/trd.md for what it is built with, DESIGN.md for the look, docs/data.md for what is saved, docs/security.md for the protection rules, docs/handover.md for what happens after it is built.
 3. Only documents stamped Approved count. A Draft cannot authorize a step. An approved document can still hold an open TBD. A step that needs it waits.
 4. Build only that step, and only after the owner says to build it, every document it needs is Approved, and no open TBD blocks it. Otherwise, name what is missing and build nothing. For a blocking TBD, say who decides it and offer to settle it. If two documents disagree, stop and ask the owner.
-5. Never change an approved document, and never mark a step as checked. A finished step waits for the owner's check.
+5. Never change an approved document or mark a step as checked. For an English plan, set the step to agent working on start with the local start and update times. Keep only one step working and change the updated time at real progress. After running the check, write Built and set the step to waiting for the owner's check. If you stop early on an English plan, set it back to not started and record one line saying why. Run the Plan page script after each of these changes.
 
 ### Commands
 
@@ -381,7 +402,7 @@ Change nothing else in either file.
 
 ## The document
 
-Write exactly these headings, in this order. Each step has its own `###` heading and these three lines
+Write exactly these headings, in this order. Each step has its own `###` heading and these six lines
 (a step with an agreed date may add its **Target** line above the Status).
 
 ```markdown
@@ -389,11 +410,22 @@ Write exactly these headings, in this order. Each step has its own `###` heading
 > v1 · Draft
 
 ## How to read it
-Steps run in order. Status: not started · ⛔ waits for a TBD choice · ◐ built, waiting for your check · ✅ checked by you.
+Steps run in order. Status: not started · ⛔ waits for a TBD choice · ▶ agent working · ◐ built, waiting for your check · ✅ checked by you.
 
 ## Steps
 
 ### Step 1: <something you can see work>
+- **Part:** <part name>
+- **Where:** <where the work happens>
+- **Needs:** nothing
+- **Covers:** <M1, M4 / TRD: …>
+- **How we know it works:** <a check the person can try>
+- **Status:** not started
+
+### Step 2: <something that needs the first step>
+- **Part:** <part name>
+- **Where:** <where the work happens>
+- **Needs:** Step 1 (<why it is needed>)
 - **Covers:** <M1, M4 / TRD: …>
 - **How we know it works:** <a check the person can try>
 - **Status:** not started
